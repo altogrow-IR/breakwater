@@ -4,7 +4,7 @@ import {index,rest} from './skeleton.js'
 
 const vec=(...a)=>new T.Vector3(...a)
 const pi=Math.PI
-const box=new T.BoxGeometry(1,1,1)
+const box=new T.BoxGeometry(1,1,1),label=new T.PlaneGeometry()
 const knee=(x,a,b)=>T.MathUtils.smoothstep(x,a,b)
 export const fade=(a,b,t)=>t<.001?a:t>.999?b:[a,b,t]
 export const blend=(a,b,y,r=.06)=>(x,h)=>fade(a,b,knee(h,y-r,y+r))
@@ -46,6 +46,21 @@ export class Tailor{
   }
   if(g.index)for(const k of g.index.array)this.tri.push(k+base)
   else for(let k=0;k<a.count;k++)this.tri.push(k+base)
+ }
+ // Spare bytes in the packed glTF surface attribute address a grid
+ // of 4 by 4 patches. Inset UVs keep neighbouring ink out of lower mips.
+ mark(tile,x,y,z,w,h,ry=0,rx=0,rz=0){
+  if(!this.high)return
+  const original=this.style
+  this.style='print'
+  this.add(label,0xffffff,x,y,z,w,h,1,rx,ry,rz)
+  const uv=label.attributes.uv
+  const first=this.surf.length-uv.count*4
+  for(let i=0;i<uv.count;i++){
+   this.surf[first+4*i+2]=(tile%4)*64+3+57*uv.getX(i)
+   this.surf[first+4*i+3]=(3-Math.floor(tile/4))*64+3+57*uv.getY(i)
+  }
+  this.style=original
  }
  box(c,x,y,z,w,h,d,rx,ry,rz){
   this.add(box,c,x,y,z,w,h,d,rx,ry,rz)
@@ -107,7 +122,7 @@ export class Tailor{
    const bones=this.joints.slice(j*4,j*4+4)
    const weights=this.weights.slice(j*4,j*4+4)
    const flags=this.surf.slice(j*4,j*4+4)
-   const key=[...xyz,...norm,...rgb,...bones,...weights,flags[0]].join()
+   const key=[...xyz,...norm,...rgb,...bones,...weights,...flags].join()
    let i=lookup.get(key)
    if(i===undefined){
     i=position.length/3

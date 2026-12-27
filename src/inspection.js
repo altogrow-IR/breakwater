@@ -1,10 +1,17 @@
 import {T,paint} from './mesh.js'
+import {irradiance} from './illumination.js'
 import {Platoon,patrolAssets} from './platoon.js'
 import {animateRig,resetStride} from './stride.js'
 import {attachment,spec,weapon} from './attachments.js'
 import {clamp} from './level.js'
 
 const actions=['待機','走行','しゃがみ','照準','リロード']
+const conditions=[
+ ['霧島港',0xffd5a1,0x9cdaff,0xff793d,0xe1efff,0x9b8b76,.64],
+ ['白峰',0xf7fafb,0xa6d2ff,0xccebff,0xd7edff,0xc0cada,.44],
+ ['星川',0x8acaeb,0xf48b51,0x4baafd,0x94c5ec,0x707585,1.96],
+ ['汐見',0xffedc9,0x8bcbed,0x66e1ff,0xe1faff,0xafbcc2,.48]
+]
 function light(c,p,x,y,z){
  const l=new T.DirectionalLight(c,p)
  l.position.set(x,y,z)
@@ -32,10 +39,14 @@ export class Inspection{
     this.paused=!this.paused
     b.textContent=this.paused?'再生':'停止';this.last=0
    }else{
-    for(let key of ['side','zoom','action']){
+    for(let key of ['side','zoom','action','theater']){
      if(!b.hasAttribute('data-'+key))continue
      this[key]=+b.dataset[key]
      for(let item of this.dialog.querySelectorAll('[data-'+key+']'))item.setAttribute('aria-pressed',String(b===item))
+     if(key==='theater'){
+      this.map=this.theater
+      if(this.rigs)this.lighting()
+     }
      if(key==='action'){
       this.clock=[.2,.182,.2,.12,.47*weapon(this.unit).reload][this.action]
       for(const rig of this.rigs||[])resetStride(rig)
@@ -60,12 +71,14 @@ export class Inspection{
   this.clock=.2;this.last=0;this.side=0;this.action=0;this.zoom=0
   this.slot=a.canvas.parentElement
   this.saved=[a.rotX,a.rotY]
-  this.cfg=cfg
+  this.cfg=cfg;this.map=cfg.map
   d.innerHTML='<div class="inspect-top"><div><span>OPERATOR　 /　0'+(cfg.weapon+1)+'</span><h3 id="actorName">'+roleName+'　·　'+spec(gun).name+'</h3></div><button data-close aria-label="閉じる">閉じる　×</button></div>'+
    '<div class="inspect-stage"><p role="status">装備を読み込み中</p><div class="inspect-keys">'+buttons('side',['味方','敵'])+'</div>'+
-   '<div class="inspect-keys zoom">'+buttons('zoom',['全身','上半身','顔'])+'</div></div>'+
+   '<div class="inspect-keys zoom">'+buttons('zoom',['全身','上半身','顔'])+'</div>'+
+   '<div class="inspect-keys environment" role="group" aria-label="戦場の照明と迷彩"><span>照明・迷彩</span>'+buttons('theater',conditions.map(c=>c[0]))+'</div></div>'+
    '<div class="inspect-actions">'+buttons('action',actions)+'<button data-play>'+(this.paused?'再生':'停止')+'</button></div>'+
    '<div class="inspect-tip">ドラッグ・左右キーで回転　/　ダブルクリックで向きをリセット</div>'
+  for(const item of d.querySelectorAll('[data-theater]'))item.setAttribute('aria-pressed',String(+item.dataset.theater===this.map))
   d.showModal()
   d.querySelector('.inspect-stage').prepend(a.canvas)
   a.canvas.setAttribute('aria-label','兵士の3Dモデル。ドラッグで回転')
@@ -81,15 +94,40 @@ export class Inspection{
    }
    this.init(bank)
   }
+  this.lighting()
   d.querySelector('p').hidden=true
   a.schedule()
+ }
+ lighting(){
+  const map=this.map,night=map===2
+  const [,key,rim,fill,sky,floor,intensity]=conditions[map]
+  const [hemi,main,edge,soft]=this.lights
+  hemi.color.set(sky);hemi.groundColor.set(floor)
+  hemi.intensity=night?1.43:1.67
+  main.color.set(key);edge.color.set(rim);soft.color.set(fill)
+  main.intensity=night?2.15:map===1?2.36:2.87
+  edge.intensity=night?4.94:3.61;soft.intensity=night?3.44:2.35
+  for(const material of this.bank.materials)material.uniformFor(map===1)
+  const scene=this.scene
+  this.dialog.dataset.light=map
+  scene.environmentIntensity=intensity
+  scene.environment=null
+  this.probes??=[]
+  const profile={snow:map===1,night,coast:map===3}
+  this.probes[map]??=irradiance(profile)
+  this.probes[map].then(texture=>{
+   if(map!==this.map||!this.dialog.open)return
+   scene.environment=texture
+   this.a.schedule()
+  })
  }
  init(bank){
   const scene=this.scene=new T.Scene()
   const camera=this.camera=new T.OrthographicCamera(-1,1,1,-1,.1,12)
   camera.position.set(0,0,4)
-  scene.add(new T.HemisphereLight(0xddefff,0xac9287,1.8),
-    light(0xffe3c7,2.7,-2,3,3),light(0x9cdaff,3.8,2,1,-2),light(0xff9842,2.85,-3,2,-3))
+  this.lights=[new T.HemisphereLight(0xddefff,0xac9287,1.8),
+    light(0xffe3c7,2.7,-2,3,3),light(0x9cdaff,3.8,2,1,-2),light(0xff9842,2.85,-3,2,-3)]
+  scene.add(...this.lights)
   this.turn=new T.Group()
   this.origin=new T.Group()
   this.turn.add(this.origin)
@@ -122,7 +160,7 @@ export class Inspection{
   const duration=weapon(u).reload
   u.reload=action===4?Math.max(0,duration-this.clock%(duration+.63)):0
   u.z=0
-  this.bank.refresh(this.cfg.contrast,0)
+  this.bank.refresh(this.cfg.contrast,this.map===2?.91:0)
   for(const r of this.rigs)r.m.visible=r.shadow.visible=r===rig
   this.bank.equip(rig.skin,u,2)
   if(action===1){rig.time=this.clock;rig.phase=(this.clock*u.speed/1.79)%1;rig.amount=1;rig.lastX=rig.lastZ=0}

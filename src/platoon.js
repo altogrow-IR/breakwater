@@ -1,6 +1,7 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {T,v} from './mesh.js'
+import {insignia} from './insignia.js'
 import {fieldPrint} from './fieldkit.js'
 import {SkinAtlas} from './skin-atlas.js'
 
@@ -35,14 +36,17 @@ const vertex=`
  attribute vec4 _surface;
  varying vec3 fieldPoint;
  varying vec3 fieldNormal;
- varying vec2 fieldStyle;
+ varying vec4 fieldStyle;
 `
 const fragment=`
  varying vec3 fieldPoint;
  varying vec3 fieldNormal;
- varying vec2 fieldStyle;
+ varying vec4 fieldStyle;
  uniform sampler2D pattern;
  uniform sampler2D fibres;
+ #ifndef PATROL_LITE
+ uniform sampler2D badges;
+ #endif
  uniform vec3 dye,webbing,tagTint;
  uniform float damp;
 `
@@ -69,6 +73,12 @@ const layers=`
  }else{
   albedo*=.83+weave*.93;
  }
+ #ifndef PATROL_LITE
+ // The full-resolution insignia have their own UVs. Clamped LOD avoids
+ // bleeding between insignia when viewing a patch almost edge on.
+ float mip=clamp(log2(max(1.,1024.*max(length(dFdx(fieldStyle.zw)),length(dFdy(fieldStyle.zw))))),0.,5.);
+ if(abs(kind-8.)<.4)albedo*=textureLod(badges,fieldStyle.zw,mip).rgb;
+ #endif
  float edging=1.-max(N.x,max(N.y,N.z));
  float dust=1.-smoothstep(.07,.46,fieldPoint.y);
  albedo+=vec3(.31,.26,.184)*dust*weave*.32;
@@ -80,7 +90,13 @@ function suit(view,team,lite){
  const {maps}=view
  const dye=team?v(.981,.645,.438):v(.472,.641,.541)
  const webbing=team?v(1.04,.752,.56):v(.717,.794,.665)
- if(view.snow){dye.lerp(v(1.63,1.71,1.79),.41);webbing.lerp(v(1.31,1.39,1.46),.14)}
+ if(lite)mat.defines={...mat.defines,PATROL_LITE:1}
+ const base=dye.clone(),straps=webbing.clone()
+ mat.uniformFor=snow=>{
+  dye.copy(base);webbing.copy(straps)
+  if(snow){dye.lerp(v(1.63,1.71,1.79),.41);webbing.lerp(v(1.31,1.39,1.46),.14)}
+ }
+ mat.uniformFor(view.snow)
  const tagTint={value:new T.Color()}
  mat.refresh=(contrast,rain)=>{
   tagTint.value.set(contrast?team?0xffce26:0x3283ff:team?0xff581f:0x1cc4f1)
@@ -89,13 +105,38 @@ function suit(view,team,lite){
  const damp={value:0}
  mat.onBeforeCompile=s=>{
   Object.assign(s.uniforms,{pattern:{value:maps.print},fibres:{value:maps.rough},dye:{value:dye},webbing:{value:webbing},tagTint,damp})
+  if(!lite)s.uniforms.badges={value:maps.badges}
   s.vertexShader=vertex+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-    fieldPoint=position;fieldNormal=normal;fieldStyle=vec2(_surface.x,_surface.y/255.);
+    fieldPoint=position;fieldNormal=normal;fieldStyle=vec4(_surface.x,_surface.yzw/255.);
   `)
   s.fragmentShader=fragment+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n'+layers)
   if(!lite)s.fragmentShader=s.fragmentShader.replace('#include <metalnessmap_fragment>',`
     float metalnessFactor=.55*hard+.24*tinted;
     roughnessFactor=clamp(.78+.12*cloth-.29*hard-.64*tinted+.23*(.24-weave)-.21*damp,.09,.99);
+  `).replace('#include <normal_fragment_maps>',`
+    #include <normal_fragment_maps>
+    // Fabric wraps stay attached to the bone's bind pose.
+    // Use surface derivatives to antialias the ribbing, even on a moving
+    // shoulder. At distance the stitched pattern fades to its mean.
+    vec2 uvThread=vec2(fabricUV.x+fabricUV.y*.175,fabricUV.y-fabricUV.x*.175);
+    vec2 rate=vec2(332.,412.);
+    vec2 weaveStep=uvThread*rate;
+    vec2 across=dFdx(weaveStep),along=dFdy(weaveStep);
+    float cover=1.-smoothstep(.26,.76,max(length(across),length(along)));
+    float masking=1.-step(.4,abs(kind-9.));
+    float textile=max(max(masking,cloth),tape);
+    if(cover*textile>.002){
+     vec2 strand=cos(weaveStep*6.2831853);
+     float thread=mix(strand.x*.9+strand.y*.24,strand.y*.9+strand.x*.24,.5);
+     vec2 ribs=abs(fract(weaveStep/6.5+.5)-.5);
+     float ripstop=1.-smoothstep(.005,.093,min(ribs.x,ribs.y));
+     float amplitude=.116*thread+.09*ripstop-.023;
+     diffuseColor.rgb*=1.+cover*amplitude*textile;
+     roughnessFactor=clamp(roughnessFactor+amplitude*cover*.4,.09,.99);
+     vec2 slope=sin(weaveStep*6.2831853);
+     vec2 bump=vec2(dot(slope,across),dot(slope,along));
+     normal=normalize(normal+vec3(bump,.0)*(.14*cover*textile));
+    }
   `).replace('#include <opaque_fragment>',`
     vec3 eyeDir=normalize(vViewPosition);
     float fres=1.-clamp(dot(eyeDir,normal),0.,1.);
@@ -110,11 +151,17 @@ function suit(view,team,lite){
     float edgeWeight=pow(fres,2.63)*(.28+.72*occlusion);
     outgoingLight+=bounce*edgeWeight*(.79*cloth+.66*hard+.31*tinted);
     outgoingLight+=albedo*occlusion*(.067+.084*upwards)*(1.-tinted);
-    outgoingLight+=tape*tagTint*(.186+.124*occlusion);
+    outgoingLight+=tape*tagTint*(.125+.106*occlusion);
+    float embroidered=1.-step(.4,abs(kind-8.));
+    outgoingLight+=albedo*embroidered*.152;
+    vec3 ray=normalize(reflect(-eyeDir,normal));
+    vec2 band=abs(ray.xy+vec2(.34,-.3));
+    float source=(1.-smoothstep(.035,.09,band.y))*(1.-smoothstep(.16,.35,band.x));
+    outgoingLight+=tinted*vec3(.34,.47,.5)*source*(.58+.42*fres);
     #include <opaque_fragment>
   `)
  }
- mat.customProgramCacheKey=()=>lite?'patrol-lite-v1':'patrol-v1'
+ mat.customProgramCacheKey=()=>lite?'patrol-lite-v2':'patrol-v2'
  return mat
 }
 export function loadoutLevel(q,distance,zoom,was=-1){
@@ -131,6 +178,7 @@ export class Platoon{
   this.maxLevel=bank.parts.Body0_2?2:1
   if(!materials){
    fieldPrint(view)
+   if(view.initialQuality)view.maps.badges??=insignia()
    materials=[0,1].map(team=>suit(view,team,!view.initialQuality))
   }
   this.materials=materials

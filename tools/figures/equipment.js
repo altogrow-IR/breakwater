@@ -6,6 +6,18 @@ export function firearm(b,key){
  b.set('Weapon','hardware')
  const marksman=key===2,pistol=key===3,scatter=key===5,launcher=key===6,smg=key===1
  const barrel=(color,y,z1,z2,r,n)=>b.tube(color,[0,y,z1],[0,y,z2],r,r,n)
+ if(b.high){
+  for(let s of [-1,1]){
+   if(pistol)b.mark(8,s*.0234,.009,-.335,.068,.019,s*Math.PI/2)
+   else if(launcher){
+    b.box(rail,s*.086,.031,-.289,.007,.048,.135)
+    b.mark(13,s*.09,.031,-.289,.124,.041,s*Math.PI/2)
+   }else{
+    b.box(rail,s*.033,-.004,-.266,.006,.016,.063)
+    b.mark(scatter?12:9+key,s*.0364,-.004,-.266,.058,.014,s*Math.PI/2)
+   }
+  }
+ }
  if(pistol){
   b.pad(rail,0,-.043,-.262,.045,.115,.059,.009,-.21)
   b.pad(frame,0,.01,-.313,.046,.057,.212,.007)
@@ -113,6 +125,7 @@ export function specialty(b,role){
  b.set('Chest','cordura')
  if(role===0){
   b.pad(web,0,-.076,.318,.18,.135,.064,.018)
+  b.mark(15,0,-.121,.351,.11,.021)
   for(let s of [-1,1]){
    b.pad(flap,.044*s,-.048,.36,.084,.043,.027,.007)
    b.box(rail,.044*s,-.079,.366,.023,.048,.021)

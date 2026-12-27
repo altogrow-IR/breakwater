@@ -15,7 +15,7 @@ for(const [name,levels] of [['patrol',[0,1]],['vanguard',[2]]]){
   const write=(key,make)=>{
    const b=new Tailor(lod);make(b);book.mesh(key+'_'+lod,b)
   }
-  for(const team of [0,1])write('Body'+team,b=>{uniform(b,team);limbs(b)})
+  for(const team of [0,1])write('Body'+team,b=>{uniform(b,team);limbs(b,team)})
   for(const id of [0,1,2,3,5,6]){
    write('Gun'+id,b=>firearm(b,id))
    if(id<3){

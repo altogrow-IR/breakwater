@@ -59,7 +59,7 @@ function leg(b,s,id){
  }
 }
 
-function sleeve(b,s,id){
+function sleeve(b,s,id,team){
  const arm='Arm'+id,elbow='Elbow'+id
  b.set((x,y)=>y>-.146?fade(arm,'Chest',Math.max(0,Math.min(.6,(y+.073)*4.56))):
   fade(elbow,arm,Math.min(1,Math.max(0,(y+.369)*9.8))),'cotton',arm)
@@ -76,7 +76,13 @@ function sleeve(b,s,id){
  b.loft(0x0099da,[[-.222,.092,.103],[-.214,.094,.104],[-.159,.095,.106],[-.153,.094,.105]],16,.91,.0014)
  if(b.mid){
   b.set(arm,'patch')
-  for(let i=-1;i<2;i++)b.box(0xdcdac2,s*.107,-.079,i*.018,.009,.04,.008,.45)
+  if(b.high){
+   b.mark(team,s*.1073,-.075,.002,.087,.069,Math.PI*.5*s)
+   b.set(arm)
+   for(let edge of [-1,1])b.box(buckle,s*.102,-.075+edge*.038,.002,.004,.002,.089)
+   b.box(olive,s*.099,-.126,0,.007,.016,.097)
+   b.mark(6+team,s*.103,-.126,0,.086,.0133,Math.PI*.5*s)
+  }else for(let i=-1;i<2;i++)b.box(0xdcdac2,s*.107,-.079,i*.018,.009,.04,.008,.45)
   b.set(arm)
   b.loft(0x313a38,[[-.224,.094,.105],[-.216,.095,.106]],18)
   b.loft(0x313a38,[[-.158,.096,.107],[-.15,.096,.107]],18)
@@ -95,6 +101,12 @@ function sleeve(b,s,id){
    b.pad(rubber,0,-.219,-.067,.051,.058,.022,.008)
    b.set(elbow,'visor')
    b.box(0x335962,0,-.22,-.079,.036,.034,.005)
+   b.mark(4,0,-.22,-.082,.031,.028,Math.PI)
+   b.set(elbow,'hardware')
+   for(let i of [-1,1]){
+    b.box(buckle,i*.018,-.22,-.078,.004,.031,.003)
+    b.tube(sole,[.024,-.219+i*.015,-.068],[.029,-.219+i*.015,-.068],.004,.004,6)
+   }
   }
  }
 }
@@ -105,6 +117,17 @@ function glove(b,s,id){
  b.oval(leather,left?.021:-.014,.0,-.039,.09,.089,.131,-.13,0,-s*.31)
  if(!b.mid)return
  b.pad(sole,left?-.005:.014,.006,-.041,.049,.083,.074,.017)
+ if(b.high){
+  const edge=left?-.028:.039
+  b.box(leather,edge,.005,-.04,.008,.069,.057,.083)
+  for(let i=0;i<4;i++){
+   const t=.029-i*.017
+   b.pad(0x242725,edge+s*.004,t,-.056,.013,.015,.032,.005,.12,.15*s)
+   if(i<3)b.box(0x9b907c,edge+s*.007,t-.008,-.043,.002,.002,.017)
+  }
+  b.box(0x4a443b,edge+s*.004,.004,-.021,.013,.068,.018,.037)
+  b.mark(14,edge+s*.011,.004,-.021,.013,.042,s*Math.PI/2)
+ }
  b.set('Thumb'+id,'sole')
  if(left){
   b.tube(leather,[-.036,.014,.012],[-.042,.062,-.014],.021,.017)
@@ -128,9 +151,9 @@ function glove(b,s,id){
  }
 }
 const clipColor=i=>i===0?0x52584c:0x464c43
-export function limbs(b){
+export function limbs(b,team){
  for(const side of [-1,1]){
   const id=side<0?'L':'R'
-  leg(b,side,id);sleeve(b,side,id);glove(b,side,id)
+  leg(b,side,id);sleeve(b,side,id,team);glove(b,side,id)
  }
 }

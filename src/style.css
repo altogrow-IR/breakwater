@@ -576,12 +576,18 @@ html.gamepad .cta kbd:not(:empty)::after{content:'A';font:600 15px Raj;border:1p
 .inspect-top{padding:.86em 1.35em;border-bottom:1px solid #abc7da52}
 .inspect-top span{font:1em Barlow;letter-spacing:.19em;color:var(--orange)}
 .inspect-top h3{font-size:1.08em;letter-spacing:.09em;margin:.19em 0 0}
-.inspect-stage{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse at 50% 42%,#778d9da6,#354f60a1 41%,#0a1520 87%),repeating-linear-gradient(0deg,transparent 0 2.7em,#a4c7e41a 2.7em calc(2.7em + 1px)),repeating-linear-gradient(90deg,transparent 0 2.7em,#a4c7e41a 2.7em calc(2.7em + 1px))}
+.inspect-stage{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse at 50% 42%,var(--key-color,#778d9da6),var(--fill-color,#354f60a1) 41%,#0a1520 87%),repeating-linear-gradient(0deg,transparent 0 2.7em,#a4c7e41a 2.7em calc(2.7em + 1px)),repeating-linear-gradient(90deg,transparent 0 2.7em,#a4c7e41a 2.7em calc(2.7em + 1px))}
 .inspect-stage p{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white}
 .inspect-actions,.inspect-keys{display:flex;gap:1px}
 .inspect-actions{border-top:1px solid #abc7da52}
 .inspect-keys{position:absolute;top:1em;left:1em;flex-direction:column}
 .inspect-keys.zoom{left:auto;right:1em}
+.inspect-keys.environment{top:auto;bottom:1em;min-width:5.6em}
+.inspect-keys.environment span{font-size:.74em;color:#cbdeec;letter-spacing:.06em;text-align:center;padding-bottom:.69em}
+#actors[data-light="0"]{--key-color:#ab9886a3;--fill-color:#53514c89}
+#actors[data-light="1"]{--key-color:#9bbdd3b3;--fill-color:#5e819782}
+#actors[data-light="2"]{--key-color:#286180ba;--fill-color:#3640537a}
+#actors[data-light="3"]{--key-color:#679fc0a9;--fill-color:#325c6887}
 #actors button{min-height:2.8em;padding:.47em 1em;font-size:.92em}
 .inspect-keys button,.inspect-actions button{flex:1;background:#102131b3;color:#c9d7e2;border-bottom:2px solid transparent}
 #actors button[aria-pressed=true],#actors button:hover{color:white;background:#334958;border-color:var(--orange)}
@@ -592,9 +598,16 @@ html.gamepad .cta kbd:not(:empty)::after{content:'A';font:600 15px Raj;border:1p
  .inspect-top{padding:.42em .8em}
  .inspect-keys{left:.42em;top:.42em;min-width:3.72em}
  .inspect-keys.zoom{right:.42em}
+ .inspect-keys.environment{bottom:.42em;min-width:4.1em}
  .inspect-tip{font-size:.71em;letter-spacing:0}
  .inspect-actor{font-size:.76em}
  .gunmark small{display:none}
+}
+
+@media(max-height:460px){
+ #actors .inspect-keys.environment{flex-direction:row;bottom:.33em;left:.36em;gap:1px}
+ #actors .inspect-keys.environment span{display:none}
+ #actors .inspect-keys.environment button{min-width:3.62em;min-height:2.54em;font-size:.77em;padding-inline:.35em}
 }
 
 /* Performance test. The progress strip leaves the centre of play clear. */

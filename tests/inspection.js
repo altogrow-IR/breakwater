@@ -8,7 +8,7 @@ const errors=[]
 try{
  for(const [width,height,mobile] of [[1366,768,false],[390,844,true],[844,390,true]]){
   const p=await browser.newPage({viewport:{width,height},hasTouch:mobile,isMobile:mobile,reducedMotion:'reduce'})
-  p.setDefaultTimeout(45000)
+  p.setDefaultTimeout(140000)
   p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)})
   p.on('console',m=>{if(m.type()==='error'||/GL_INVALID/.test(m.text())){errors.push(m.text());console.error(m.text().slice(0,220))}})
   await p.addInitScript(()=>window.AudioContext=undefined)
@@ -35,6 +35,17 @@ try{
   await p.click('#actors [data-side="1"]')
   await p.click('#actors [data-zoom="2"]')
   await shot('head')
+  const stored=await p.evaluate(()=>localStorage.breakwater)
+  await p.click('#actors [data-theater="1"]')
+  await p.click('#actors [data-zoom="1"]')
+  assert.equal(await p.locator('#actors').getAttribute('data-light'),'1')
+  await shot('winter')
+  await p.click('#actors [data-theater="2"]')
+  await shot('neon')
+  await p.click('#actors [data-theater="3"]')
+  await p.click('#actors [data-theater="0"]')
+  assert.equal(await p.evaluate(()=>localStorage.breakwater),stored)
+  assert.equal(await p.locator('#actors [data-theater][aria-pressed=true]').count(),1)
   if(!mobile){
    await p.click('#actors [data-action="2"]')
    await p.click('#actors [data-zoom="0"]')

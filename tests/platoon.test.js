@@ -174,3 +174,28 @@ test('suppressed rifle and raised weapon fit whole-character culling bounds',()=
   }
  }
 })
+
+test('packed embroidery uses the spare surface bytes, with UV padding on every near patch',()=>{
+ const tiles=new Set()
+ for(const [name,geo] of Object.entries(bank.parts)){
+  const layer=geo.attributes._surface
+  const groups=new Set()
+  const ids=geo.index.array
+  for(let n=0;n<ids.length;n+=3){
+   const a=ids[n]
+   if(layer.getX(a)!==8)continue
+   assert.ok(name.endsWith('_2'))
+   const index=(layer.getZ(a)>>6)+4*(3-(layer.getW(a)>>6))
+   for(let j=0;j<3;j++){
+    const k=ids[n+j],u=layer.getZ(k),v=layer.getW(k)
+    assert.ok([3,60].includes(u%64)&&[3,60].includes(v%64))
+    assert.equal(layer.getX(k),8)
+    assert.equal((u>>6)+4*(3-(v>>6)),index)
+   }
+   groups.add(index);tiles.add(index)
+  }
+  if(name==='Body0_2')assert.ok([0,2,4,5,6,14].every(i=>groups.has(i))&&!groups.has(1))
+  if(name==='Body1_2')assert.ok([1,3,4,5,7,14].every(i=>groups.has(i))&&!groups.has(0))
+ }
+ assert.equal(tiles.size,16)
+})

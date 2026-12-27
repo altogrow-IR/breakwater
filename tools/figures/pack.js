@@ -113,6 +113,7 @@ export class Pack{
    }
    ink[j*4+3]=65535
    flags[j*4]=surface[i*4];flags[j*4+1]=Math.round(255*ambient[i])
+   flags[j*4+2]=surface[i*4+2];flags[j*4+3]=surface[i*4+3]
    for(let k=0;k<4;k++){
     bones[4*j+k]=skinIndex[4*i+k];weights[4*j+k]=skinWeight[4*i+k]
    }
