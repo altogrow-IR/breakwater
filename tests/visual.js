@@ -17,7 +17,8 @@ window.prepare=async (map,quality)=>{
   if(view)view.dispose()
   view=new View(canvas,cfg)
   const start=performance.now()
-  await view.init(g)
+  await view.init(g,(progress,stage)=>console.log('progress',progress,stage,performance.now()-start))
+  console.log('progress','scene built',performance.now()-start)
   let r=view.renderer
   r.info.autoReset=false
   window.b=g;window.p=g.me;window.vw=view;window.r=r
@@ -42,15 +43,20 @@ const browser=await chromium.launch({executablePath:env.CHROME||'/usr/bin/chromi
 const reports=[],errors=[]
 const scenes=[
  {containers:[-2,44.8,-.97,-.04],yard:[1,16,-.074,.04],pipeline:[-22,27,-1.23,.23],sheds:[-35,20,-1.3,.1],dock:[17,37,.52,.0],
-  factory:[-35,2,-1.47,.194],tanks:[-32,27,-1.94,.12],doors:[-3.78,49,-2.05,-.036],rib:[-15,46,-3.01,.05],case:[-10,40,.97,-.175]},
+  factory:[-35,2,-1.47,.194],tanks:[-32,27,-1.94,.12],doors:[-3.78,49,-2.05,-.036],rib:[-15,46,-3.01,.05],case:[-10,40,.97,-.175],
+  harbor:[47.54,3,1.178,-.161],hull:[50.2,20,1.89,-.32,5],street:[0,51,.074,-.495],drain:[7.4,47,1.16,-.34]},
  {bunker:[2,19,.24,.16],ridge:[-26,15,1.06,-.12,3.6],fir:[-26,37,-.86,.11],base:[3,49,1.13,.08],inside:[0,6,-.23,.042],
-  relay:[4,7,1.325,.023],exterior:[-7,40,-1.226,.089],rocks:[-28,38,-1.012,-.028],pass:[31,35,-.29,.12]},
+  relay:[4,7,1.325,.023],exterior:[-7,40,-1.226,.089],rocks:[-28,38,-1.012,-.028],pass:[31,35,-.29,.12],
+  treeline:[40,-32,1.086,.28],powder:[-38,24,.17,.053],forest:[43,-58,1.431,.36],prints:[-27,42,0,-.58]},
  {city:[-.73,29,-.13,.17],alley:[-9,30,-1.97,.16],shop:[-7,19,-1.56,.02],indoor:[-26,17,1.69,.02],rail:[21,0,-1.58,.1],
   tickets:[-22,21,-2.318,.018],station:[-16,16,-1.71,.137],front:[-7,37,-1.68,.062],pier:[7,8,.42,.173]},
- {pylon:[-2,41,-.32,.26],sea:[-24,12,-.85,-.16],booth:[-22,23,-2.47,.035],coast:[-25,24,1.19,.01],channel:[13,11,.86,-.19]}
+ {pylon:[-2,41,-.32,.26],sea:[-24,12,-.85,-.16],booth:[-22,23,-2.47,.035],coast:[-25,24,1.19,.01],channel:[13,11,.86,-.19],
+  land:[-28,14,-.971,.15],light:[-45,-19,-1.176,.23,6.23],overhead:[21,44,2.149,-.285,22],pierwater:[-26,12,-.34,-.73]}
 ]
 try{
  const page=await browser.newPage({viewport:{width:w,height:h}})
+ page.setDefaultNavigationTimeout(90000)
+ if(env.PROFILE)page.on('console',m=>{if(m.text().startsWith('progress'))console.log(m.text())})
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
  page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('INVALID')) console.warn(m.text().slice(0,280)); if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,2500))}})
  await page.route('**/app.js',route=>route.fulfill({body:js.outputFiles[0].text,contentType:'text/javascript'}))
@@ -70,7 +76,17 @@ try{
     if(mode!=='live')for(const u of b.units.slice(1))Object.assign(u,{hp:0,respawn:0,rescuable:false})
     vw.hands.visible=hudOn
     if(!hudOn)document.querySelector('#hud').hidden=true
-    if(mode==='wreck'){
+    if(mode==='prints'){
+     const layer=vw.footprints
+     layer.reset()
+     for(let i=0;i<200;i++){
+      Object.assign(p,{z:z-8+i*.04,x:x+Math.cos(i*.042)*.22,yaw:Math.PI+.15*Math.sin(i*.042),vy:0,speed:4})
+      b.time=time-2+i*.01
+      layer.step(b,vw.troops)
+     }
+     Object.assign(p,{x,z,yaw,speed:0})
+     b.time=time
+    }else if(mode==='wreck'){
      for(const o of b.objects)if(Math.hypot(o.x-p.x,o.z-p.z)<10&&Number.isFinite(o.hp)){
       o.hp=0;o.brokenAt=b.time-120;if(vw.static[o.id])vw.static[o.id].visible=false
      }
@@ -101,7 +117,7 @@ try{
   if(map===0||env.SQUAD){
    for(let key of ['squad','detail','side','load','crouch','run'])await snap(key,[1,49,0,key==='detail'?-.092:key==='crouch'?-.334:-.23],key)
   }
-  for(const [key,pos] of Object.entries(scenes[map]))await snap(key,pos)
+  for(const [key,pos] of Object.entries(scenes[map]))await snap(key,pos,key==='prints'?key:'')
   await snap('wreck',[[-2,47,0,-.4],[6,14,.17,-.32],[-11,23,-1.48,-.36],[-2.4,44,0,-.41]][map],'wreck')
   writeFileSync(path.join(folder,'metrics.json'),JSON.stringify(reports,null,2))
  }

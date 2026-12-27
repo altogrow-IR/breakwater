@@ -4,6 +4,7 @@ import {outpost} from './outpost.js'
 import {arcade} from './arcade.js'
 import {crossing} from './crossing.js'
 import {debris} from './fracture.js'
+import {pavement} from './pavement.js'
 import {charcoal,iron,zinc,ivory,amber} from './utilities.js'
 const sides=[-1,1]
 function crate(b){
@@ -62,5 +63,6 @@ export function facilities(view,g,lite,materials){
   }
  }
  debris(site,g,lite)
- return site.commit()
+ pavement(site,g,lite)
+ return site
 }

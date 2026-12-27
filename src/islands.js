@@ -1,3 +1,4 @@
+import {shoreField,shoals,shoreProfile,cliffBands,breakers} from './littoral.js'
 import {T,Batch,v,paint,unlit} from './mesh.js'
 import {rng} from './level.js'
 // A multi-scale wave field in world space. The bridge, foam around the
@@ -13,7 +14,7 @@ export function channel(maps,lite){
  })
  noise.colorSpace=T.NoColorSpace
  noise.wrapT=noise.wrapS=T.RepeatWrapping
- const mat=new T.ShaderMaterial({transparent:true,depthWrite:true,uniforms:{time:{value:0},storm:{value:0},waves:{value:noise}},
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:true,uniforms:{time:{value:0},storm:{value:0},waves:{value:noise},shore:{value:maps.shore=shoreField(lite?256:512)}},
  vertexShader:`
   varying vec3 wp;
   uniform float time,storm;
@@ -26,7 +27,7 @@ export function channel(maps,lite){
  fragmentShader:`
  varying vec3 wp;
  uniform float time,storm;
- uniform sampler2D waves;
+ uniform sampler2D waves,shore;
  float height(vec2 p){
   vec2 uv=p*.0045;
   float v=texture2D(waves,uv+vec2(-.0013,.001)*time).x;
@@ -51,11 +52,7 @@ export function channel(maps,lite){
   ocean=mix(ocean,sky,.095+fres*.81)*(.51+.49*dark);
   float sun=pow(max(0.,dot(ref,normalize(vec3(.65,.52,-.46)))),117.);
   ocean+=vec3(1.,.97,.92)*sun*1.2*dark;
-  float foam=smoothstep(1.28-storm*.07,1.47,h);
-  float island=length((p-vec2(-81.,-32.))*vec2(.84,1.07));
-  float around=1.-smoothstep(23.,33.,island);
-  foam=max(foam,around*smoothstep(.52,1.23,h));
-  ocean=mix(ocean,vec3(.78,.95,.97),foam*.92);
+  ${breakers}
   ocean*=1.-storm*.61;
   float haze=1.-exp(-l*l*pow(.0043+storm*.009,2.));
   gl_FragColor=vec4(mix(ocean,mix(vec3(.17,.35,.53),vec3(.081,.138,.19),storm),haze),1.-smoothstep(106.,235.,l));
@@ -144,11 +141,9 @@ function patrol(){
  b.cyl(white,1,7.6,-1.38,.47,.66)
  return b.finish()
 }
-export function headlands(scene,lite,maps){
- const r=rng(5012),stone=new T.IcosahedronGeometry(1,0),block=new T.DodecahedronGeometry(1)
- const b=new Batch,green=new Batch,rocks=new Batch
- const canopy=new T.MeshBasicMaterial({map:maps.canopy,side:T.DoubleSide,alphaTest:.42,vertexColors:true})
- const leaves=new T.PlaneGeometry(1,1)
+export function headlands(scene,lite,maps,spots){
+ const r=rng(5012)
+ const b=new Batch,green=new Batch
  const cliff=new T.MeshLambertMaterial({map:maps.rock,vertexColors:true})
  cliff.onBeforeCompile=shader=>{
   const vars='varying vec3 islandPos; varying vec3 islandNormal;\n'
@@ -157,64 +152,48 @@ export function headlands(scene,lite,maps){
     vec3 ax=abs(normalize(islandNormal));
     vec3 mixWeight=pow(ax,vec3(4.));
     mixWeight/=max(.001,mixWeight.x+mixWeight.y+mixWeight.z);
-    vec3 p=islandPos*vec3(.075,.049,.075);
+    vec3 p=islandPos*vec3(.117,.091,.117);
+    p.y+=.257*p.x+.169*p.z+.062*sin(p.x*1.21);
     vec3 rock=texture2D(map,p.zy).rgb*mixWeight.x+texture2D(map,p.xz).rgb*mixWeight.y+texture2D(map,p.xy).rgb*mixWeight.z;
     float horizon=smoothstep(-13.,-6.,islandPos.y);
     float moss=smoothstep(.39,.92,islandNormal.y)*smoothstep(-8.,6.,islandPos.y);
-    vec3 color=mix(vec3(.73,.66,.51),vec3(.11,.19,.042),moss);
-    diffuseColor.rgb=color*clamp(.23+rock*2.56,.13,1.38)*(.59+.41*horizon);
+    vec3 color=mix(vec3(.60,.56,.46),vec3(.162,.252,.066),moss);
+    float strat=.84+.16*sin(p.y*32.+rock.g*11.3+p.z);
+    float occlusion=.429+.571*smoothstep(.029,.231,rock.g);
+    float splash=1.-smoothstep(-14.3,-12.4,islandPos.y-.617*rock.r);
+    vec3 earth=color*clamp(.136+rock*2.659,.061,1.64)*(.56+.44*horizon)*strat*occlusion;
+    diffuseColor.rgb=mix(earth,vec3(.259,.37,.366),splash*.52);
   `)
  }
- rocks.mat=cliff
  green.mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
  function island(x,z,sx,sz,height,light=false){
-  const h=height+14,steps=lite?19:34
+  const steps=lite?21:44
   const surface=new T.PlaneGeometry(sx*2.32,sz*2.32,steps,steps)
   surface.rotateX(-Math.PI/2)
-  function summit(dx,dz){
-   const nx=dx/sx,nz=dz/sz
-   const d=Math.hypot(nx,nz)
-   const a=Math.atan2(nx,nz)
-   const r=1+Math.sin(5*a+2)*.065+Math.sin(12*a+nx)*.049+Math.sin(2*a+nz*7)*.036
-   const cut=Math.min(1,d/r)
-   // Raised terraces with eroded shorelines and a flat plinth for the beacon.
-   const rise=Math.min(1,Math.max(0,(.98-cut)*2.8)),ledge=(1-Math.pow(cut,1.7))
-   const fissures=(Math.sin(.72*dx+.61*dz)+Math.sin(.43*dx-.27*dz)+Math.cos(1.61*dx-.19*dz))*.036
-   const high=h*(ledge*.55+rise*.45+fissures*Math.min(1,cut*3))
-   return light&&d<.18?height:-14+high-5*Math.pow(cut,13)
-  }
   const pos=surface.attributes.position
   for(let i=0;i<pos.count;i++){
    const dx=pos.getX(i),dz=pos.getZ(i)
-   pos.setY(i,summit(dx,dz))
+   pos.setY(i,shoreProfile(dx,dz,sx,sz,height,light))
   }
   surface.computeVertexNormals()
-  rocks.add(surface,0xb7af9e,x,0,z,1,1,1)
-  // Slabs at the foot of the cliffs vary in size and lean toward the sea.
-  for(let i=0;i<(lite?18:42);i++){
-   const a=r()*6.28,d=.72+r()*.35
-   const dx=Math.cos(a)*d*sx,dz=Math.sin(a)*d*sz
-   const sy=Math.max(3,summit(dx,dz)+17),rx=1.36+r()*2.6
-   rocks.add(i%3?block:stone,0xd2c59d,x+dx,-15.7,z+dz,rx,sy,rx*1.2,r()*.27,r()*3,r()*.22)
-  }
+  const rocks=new Batch()
+  rocks.mat=cliff
+  rocks.add(surface,0xc9cecd,x,0,z,1,1,1)
+  const bands=cliffBands(x,z,sx,sz,height,light,lite)
+  rocks.groups.get(cliff).push(bands.toNonIndexed())
+  rocks.finish(scene,false)
   // Sample actual vertices, keeping each trunk below its patch of soil.
   for(let i=0;i<(lite?45:123);i++){
    const j=Math.floor(r()*pos.count)
    const dx=pos.getX(j),dz=pos.getZ(j),top=pos.getY(j)
-   if(top< -8||light&&Math.hypot(dx,dz)<6.5||surface.attributes.normal.getY(j)<.3)continue
-   const w=(r()*5.5+6)*(lite?1.34:1),h=w*(.76+r()*.4),tint=new T.Color().setHSL(.28+r()*.056,.18+r()*.27,.54+r()*.36)
+   if(top< -5||light&&Math.hypot(dx,dz)<6.5||surface.attributes.normal.getY(j)<.48)continue
+   const w=(r()*5.5+6)*(lite?1.34:1),h=w*(.76+r()*.4)
    const rot=Math.atan2(x+dx,z+dz)+(r()-.5)*.79
-   green.add(leaves,tint,x+dx,top+h*.29,z+dz,w,h,1,0,rot,0,canopy)
-   if(!lite)green.add(leaves,tint,x+dx,top+h*.23,z+dz,w*.9,h*.91,1,0,rot+1.57,0,canopy)
+   spots.push([x+dx,top-.121*h,z+dz,h,rot,w])
   }
  }
- island(-81,-32,26,27,14,true)
- island(-77,83,33,32,23)
- island(82,64,34,31,15)
- island(78,-76,33,26,24)
+ for(const group of shoals)island(...group)
  for(const s of [-1,1]){
-  island(-17*s,116*s,36,29,18)
-  island(35*s,110*s,26,26,23)
   b.box(0x676862,0,-3,91*s,52,6.12,24)
   for(let j=0;j<(lite?7:15);j++)palm(green,(j%2?-1:1)*(18+r()*8),0,(80+r()*17)*s,7+r()*10,r)
   for(let j=0;j<19;j++){
@@ -223,7 +202,7 @@ export function headlands(scene,lite,maps){
   }
  }
  beacon(b,-81,14,-32)
- b.finish(scene,false);green.finish(scene,false);rocks.finish(scene,false)
+ b.finish(scene,false);green.finish(scene,false)
  const boat=patrol();scene.add(boat)
  // Patrol vessel tracks through the clear channel under the bridge.
  const gulls=[]

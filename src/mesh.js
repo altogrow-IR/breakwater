@@ -69,14 +69,17 @@ export function label(text,color,bg,w=512,h=128){
 export async function textures(winter=false,coast=false,loaded){
  const list=winter?['snow_04','concrete_wall_004','peaks','green_metal_rust','snow_02','rough_concrete','rock_face_03']:['asphalt_02','concrete_wall_004',coast?'strait':'sky','green_metal_rust','worn_corrugated_iron','rough_concrete','concrete_debris'],loader=new T.TextureLoader()
  if(coast)list.push('rock_face_03','canopy')
+ if(winter)list.push('forest/needles','forest/crown')
  let complete=0
  const [ground,wall,sky,steel,ribs,rough,debris,cliff,canopy]=await Promise.all(list.map(async n=>{
-  const url=n+(['peaks','strait','canopy'].includes(n)?'.png':'.jpg'),t=await loader.loadAsync(window.assets?.[url]||url)
+  const url=n+(['peaks','strait','canopy'].includes(n)||n.startsWith('forest/')?'.png':'.jpg'),t=await loader.loadAsync(window.assets?.[url]||url)
   loaded?.(.26+.41*(++complete/list.length))
   t.colorSpace=T.SRGBColorSpace;t.anisotropy=2
-  t.wrapS=t.wrapT=T.RepeatWrapping;return t
+  if(!n.startsWith('forest/')&&n!=='canopy')t.wrapS=t.wrapT=T.RepeatWrapping
+  return t
  }))
  ground.repeat.set(16,20)
  wall.repeat.set(1,1)
- return {ground,wall,sky,steel,ribs,rough,debris,snowRoad:ground,rock:cliff||debris,canopy:canopy||wall,snow:ribs}
+ return {ground,wall,sky,steel,ribs,rough,debris,snowRoad:ground,rock:coast?cliff:debris,canopy:coast?canopy:wall,snow:ribs,
+  ...(winter?{needles:cliff,trees:canopy}:{})}
 }

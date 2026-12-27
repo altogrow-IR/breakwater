@@ -1,5 +1,6 @@
 import {T,v,paint} from './mesh.js'
 import {rng} from './level.js'
+import {wear} from './pavement.js'
 // Hand-painted road markings and ambient contact around each building.
 function markings(level){
  const rand=rng(17)
@@ -35,6 +36,7 @@ function markings(level){
    c.fillStyle='#02071115'
    for(let i=0;i<9;i++){let k=i*i*.014;c.fillRect(o.left-k,o.near-k,o.w+2*k,o.d+2*k)}
   }
+  wear(c,99,125,7872)
   c.globalCompositeOperation='destination-out';c.fillStyle='#0006'
   for(let i=0;i<29000;i++)c.fillRect(rand()*104-52,rand()*130-65,.016+rand()*.122,.018+rand()*.18)
  })

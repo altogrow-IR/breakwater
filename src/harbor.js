@@ -1,4 +1,4 @@
-import {T,unlit} from './mesh.js'
+import {T,unlit,label} from './mesh.js'
 import {clamp,rng} from './level.js'
 
 const lacquer=0x273b48,tide=0x972f1f,glass=0x1e3038,light=0xe2decb,
@@ -6,7 +6,7 @@ const lacquer=0x273b48,tide=0x972f1f,glass=0x1e3038,light=0xe2decb,
 
 // A continuous, irregular coast. The channel east of the wharf remains
 // clear for the freighter. At altitude the far range is visible through it.
-function shoreline(scene,lite){
+function shoreline(scene,lite,maps){
  const size=536,n=lite?92:182
  const land=new T.PlaneGeometry(size,size,n,n)
  const colour=new Float32Array(land.attributes.position.count*3)
@@ -30,15 +30,65 @@ function shoreline(scene,lite){
  land.setAttribute('color',new T.BufferAttribute(colour,3))
  const mesh=new T.Mesh(land,new T.MeshLambertMaterial({vertexColors:true}))
  mesh.material.onBeforeCompile=program=>{
+  program.uniforms.landform={value:maps.rough}
+  program.uniforms.quarry={value:maps.debris}
+  program.vertexShader='varying vec3 hillside;\n'+program.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n hillside=position;')
+  program.fragmentShader='varying vec3 hillside;uniform sampler2D landform,quarry;\n'+program.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 f=hillside.xy*.017+vec2(hillside.z*.027);
+   float grain=texture2D(landform,f).r;
+   float ravine=texture2D(quarry,f*.42).g;
+   float trees=texture2D(quarry,f*2.78).g;
+   float strata=sin(hillside.z*1.98+grain*32.93+ravine*17.69);
+   vec3 exposed=vec3(.199,.192,.169)*(.82+grain+strata*.21);
+   diffuseColor.rgb=mix(diffuseColor.rgb*(.34+trees*3.69),exposed,smoothstep(.16,.486,ravine+.25*grain));
+  `)
   program.vertexShader=program.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= .754;\n#endif`)
  }
  mesh.rotation.x=-Math.PI*.5
  scene.add(mesh)
 }
-function freighter(b,lite){
+function freighter(b,lite,maps){
  // Sloped bow and forecastle above the red antifouling stripe.
- b.box(lacquer,86,1.8,-4,16,9,103)
- b.box(tide,86,-1,-4,16.13,3.2,103)
+ const hull=new T.MeshLambertMaterial({vertexColors:true})
+ hull.onBeforeCompile=program=>{
+  program.uniforms.sheet={value:maps.steel}
+  program.uniforms.pattern={value:maps.rough}
+  program.vertexShader='varying vec3 plating;\n'+program.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nplating=position;')
+  program.fragmentShader='uniform sampler2D sheet,pattern; varying vec3 plating;\n'+program.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   vec2 p=plating.zy+vec2(plating.x*.563,0.);
+   vec2 grid=abs(fract(p*vec2(.067,.334))-.5);
+   vec3 scratches=texture2D(sheet,p*vec2(.093,.057)).rgb;
+   float rust=texture2D(pattern,p*vec2(.432,.026)).r;
+   float bolt=smoothstep(.484,.492,max(grid.x,grid.y));
+   float marks=smoothstep(.231,.442,rust+scratches.r);
+   float paint=mix(.43,1.,smoothstep(-2.,-.25,plating.y));
+   vec3 stain=mix(diffuseColor.rgb,vec3(.174,.055,.021),marks*(.152+.45*scratches.r));
+   diffuseColor.rgb=stain*(.68+rust+scratches.g*1.62)*paint*(1.-bolt*.343);
+  `)
+ }
+ b.box(lacquer,86,1.8,-4,16,9,103,0,0,0,hull)
+ b.box(tide,86,-1,-4,16.13,3.2,103,0,0,0,hull)
+ b.box(rail,86,.62,-4,16.21,.24,103.023)
+ b.box(trim,86,1.31,-4,16.08,.079,102.986)
+ const livery=label('T S U B A M E     /     7','#d0cbb6',null,1024,128)
+ b.add(new T.PlaneGeometry(),0xffffff,77.949,3.56,26.1,17.94,1.96,1,0,-Math.PI/2,0,livery)
+ if(!lite)for(const z of [-50.3,-34,-13,11,42.41]){
+  for(let k=0;k<9;k++)b.box(light,77.896,.65+.27*k,z,.121,.065,k%2?.304:.627)
+  b.box(light,77.9,1.73,z-.336,.104,2.24,.047)
+ }
+ if(!lite)for(let i=0;i<7;i++){
+  const z=-29+i*12
+  b.cyl(rail,78.27,6.66,z, .267,.71,7)
+  b.cyl(trim,78.27,6.97,z,.32,.11,7)
+  b.box(rail,77.881,5.493,z,.213,.529,1.86)
+  if(i%2)continue
+  const wire=new T.CatmullRomCurve3([new T.Vector3(78.27,6.94,z),new T.Vector3(65.13,2.83,z+5.09),new T.Vector3(49.18,.34,z+11)])
+  b.add(new T.TubeGeometry(wire,11,.074,5,false),trim,0,0,0,1,1,1)
+  b.cyl(rail,49.18,.104,z+11,.207,.57,8)
+  b.cyl(signal,49.18,.372,z+11,.258,.098,8)
+ }
  for(let s of [-1,1]){
   b.box(lacquer,86+s*4,1.8,52.14,1.68,9.04,12.92,0,-s*.69)
   b.box(tide,86+s*4,-1,52.14,1.77,3.2,13,0,-s*.69)
@@ -63,6 +113,7 @@ function freighter(b,lite){
    b.box(rail,side,y-1.25,z,.06,.085,11.81)
    b.box(light,side,y+.32,z-3.25,.075,.39,2.21)
    for(let s of [-1,1])b.box(trim,side,y,z+s*5.67,.062,2.49,.131)
+   if(bay<0)for(let j=-5;j<=5;j++)b.box(rail,side,y,z+j,.073,2.37,.057)
   }
  }
  b.box(light,86,11,-43,14.4,10,11.6)
@@ -83,9 +134,9 @@ function freighter(b,lite){
  b.box(light,86,24.4,-42,5.2,.14,.28)
  b.box(signal,86,27.59,-42,.44,.64,.5,0,0,0,unlit)
 }
-export function shipping(scene,b,lite){
- shoreline(scene,lite)
- freighter(b,lite)
+export function shipping(scene,b,lite,maps){
+ shoreline(scene,lite,maps)
+ freighter(b,lite,maps)
  // Pipe racks, silos and service lines across the docks.
  const r=rng(952)
  for(let side of [-1,1]){

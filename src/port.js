@@ -1,10 +1,11 @@
 import {shipping} from './harbor.js'
+import {wear,handling} from './pavement.js'
 import {T,Batch,plain,paint,label,unlit,v} from './mesh.js'
 import {rng} from './level.js'
 import {water} from './weather.js'
 import {finishMaterial} from './material.js'
 const iron=0x283135,muted=0x5a615e,light=0xb4b4a4,white=0xece3cb,orange=0xd66424,black=0x151b1d,red=0xaf3926
-const rand=rng(1147),half=Math.PI/2
+const half=Math.PI/2
 function cargo(b,o,l){
  const {x,z,w,h,d,color:c,y}=o,turned=d>w
  function part(col,i,j,k,a,m,n,mat,rot=0){
@@ -72,6 +73,7 @@ function crane(b,z,l){
  b.box(orange,42,7,z,5,.64,2.65)
 }
 function horizon(b){
+ const rand=rng(1147)
  // The concrete docks continue underneath the non-playable industrial district.
  b.box(0x686764,0,-2.21,0,97.94,4.4,126)
  b.box(0x565959,-87,-2.34,0,76,4.58,228)
@@ -105,6 +107,7 @@ function horizon(b){
  }
 }
 function ground(scene,tex,level,lite){
+ const rand=rng(3251)
  const floor=new T.Mesh(new T.PlaneGeometry(98,126),new T.MeshLambertMaterial({map:tex.ground,color:0xcac7c4}))
  if(!lite)finishMaterial(floor.material,'road',tex)
  floor.rotation.x=-half;floor.receiveShadow=true;scene.add(floor)
@@ -126,14 +129,15 @@ function ground(scene,tex,level,lite){
    g.beginPath();g.strokeStyle='#f2d587ae';g.setLineDash([1.6,.23]);g.lineWidth=.22;g.arc(f.x,f.z,8,0,Math.PI*2);g.stroke()
    g.font='bold 5px sans-serif';g.fillStyle='#f1d59d86';g.fillText(f.id,f.x-1.7,f.z+1.5)
   }
-  for(let i=0;i<20000;i++){
+  if(!lite){wear(g,98,126,536);handling(g)}
+  for(let i=0;i<10000;i++){
    g.fillStyle=rand()>.5?'#1a1d2133':'#cdba9628'
    g.fillRect(rand()*98-49,rand()*126-63,.02+rand()*.14,.025+rand()*.13)
   }
  })
  const overlay=new T.Mesh(floor.geometry,new T.MeshLambertMaterial({map:decals,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}))
  overlay.receiveShadow=true;overlay.rotation.x=-half;overlay.position.y=.009;scene.add(overlay)
- scene.add(water())
+ scene.add(water(tex,lite))
 }
 export function small(b,o){
  let {w,h,d,color:c}=o
@@ -159,7 +163,7 @@ export function makePort(scene,level,tex,lite){
  if(!lite)finishMaterial(plain,'hull',tex)
  ground(scene,tex,level,lite)
  const parts=new Map(),b=new Batch(),far=new Batch()
- horizon(far);shipping(scene,far,lite);far.finish(scene,false)
+ horizon(far);shipping(scene,far,lite,tex);far.finish(scene,false)
  for(const o of level.objects){
   const {x,z,w,h,d,color:c}=o
   if(o.structural)continue
@@ -202,10 +206,6 @@ export function makePort(scene,level,tex,lite){
   b.cyl(iron,x,8,z,.135,16)
   b.box(black,x,16,z,4,1.6,.4)
   for(let i=-1;i<=1;i++)b.box(0xffebc6,x+1.28*i,16,z,1.05,1.2,.55,0,0,0,unlit)
- }
- for(let i=0;i<(lite?80:950);i++){
-  let x=rand()*96-48,z=rand()*124-62,r=.02+rand()**3*.18
-  b.box(rand()<.4?0x353637:0x807562,x,.012,z,r,r*.54,r*.81,rand(),rand()*4,rand())
  }
  b.finish(scene);flagPosts(scene,level)
 }

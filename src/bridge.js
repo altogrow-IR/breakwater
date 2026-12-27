@@ -1,5 +1,6 @@
 import {T,Batch,plain,unlit,paint,label,v} from './mesh.js'
 import {rng} from './level.js'
+import {wear} from './pavement.js'
 import {apron,platform} from './strait.js'
 import {small,flagPosts} from './port.js'
 import {traffic} from './district.js'
@@ -47,6 +48,7 @@ function road(scene,maps,lite,r){
    gradient.addColorStop(0,'#0c142654');gradient.addColorStop(1,'#10101700')
    line(x,z-rad,rad*2,rad*2,gradient)
   }
+  if(!lite)wear(c,24.5,158,94134)
   c.globalCompositeOperation='destination-out'
   for(let i=0;i<18500;i++)line(r()*24-12,r()*146-73,.028+r()*.21,.02+r()*.19,'#0000009a')
  })
@@ -242,5 +244,5 @@ export function makeBridge(view,g,maps,lite){
  flagPosts(scene,g)
  const sea=channel(maps,lite)
  scene.add(sea)
- view.channel=headlands(scene,lite,maps)
+ view.channel=headlands(scene,lite,maps,view.coastalTrees=[])
 }

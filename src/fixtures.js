@@ -172,14 +172,14 @@ export class Site{
   this.groups=new Map()
   this.materials=materials||{fixture:finish(view),glass:windowGlass(view)}
  }
- place(name,builder,x,y,z,ry=0,range=42,owner=null,w=1,h=1,d=1,rx=0,rz=0){
+ place(name,builder,x,y,z,ry=0,range=42,owner=null,w=1,h=1,d=1,rx=0,rz=0,minRange=0){
   const group=this.groups.get(name)||this.define(name,builder)
   instance.position.set(x,y,z);instance.scale.set(w,h,d)
   instance.rotation.set(rx,ry,rz,'YXZ')
   instance.updateMatrix()
   const transform=instance.matrix.clone()
   const sphere=group.geometry.boundingSphere.clone().applyMatrix4(transform)
-  group.list.push({id:owner?.id,broken:owner?.broken,damage:owner?.damage,range,sphere,transform})
+  group.list.push({id:owner?.id,broken:owner?.broken,damage:owner?.damage,range,sphere,transform,minRange})
  }
  define(name,builder){
   const shape=new Fixture()
@@ -218,7 +218,8 @@ export class Site{
     const o=item.id===undefined?null:g.objects[item.id]
     if(o&&(item.damage?o.hp<=0||o.hp>.68*o.capacity:!!item.broken!==(o.hp<=0)))continue
     const sphere=item.sphere,r=item.range*detail*zoom+sphere.radius
-    if(camera.position.distanceToSquared(sphere.center)>r*r||!frustum.intersectsSphere(sphere))continue
+    const d2=camera.position.distanceToSquared(sphere.center)
+    if(d2>r*r||item.minRange&&d2<=(item.minRange*detail*zoom+sphere.radius)**2||!frustum.intersectsSphere(sphere))continue
     if(mesh.userData[n]!==item){
      mesh.setMatrixAt(n,item.transform)
      mesh.userData[n]=item;changed=true

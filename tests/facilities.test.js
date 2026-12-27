@@ -21,7 +21,7 @@ const signatures=['lockset','screens','machine','ladder']
 for(let map=0;map<4;map++)test('site '+map+' uses bounded, indexed modules, tied to simulation damage and rematch',()=>{
  const g=new Battle({map},55)
  const {view,mats,camera,look}=setup()
- const site=facilities(view,g,false,mats)
+ const site=facilities(view,g,false,mats).commit()
  assert.ok(site.groups.has(signatures[map]))
  const coverage=new Set()
  let instances=0
@@ -65,7 +65,7 @@ for(let map=0;map<4;map++)test('site '+map+' uses bounded, indexed modules, tied
   obj.hp=hp
   assert.ok(count().every(v=>!v.broken))
  }
- const lite=facilities(view,g,true,mats)
+ const lite=facilities(view,g,true,mats).commit()
  assert.ok([...lite.groups.values()].reduce((s,t)=>s+t.list.length,0)<instances)
 })
 test('site culls behind camera and beyond quality range, retaining zoomed detail without redundant uploads',()=>{

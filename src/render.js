@@ -1,5 +1,6 @@
 import {Platoon,patrolAssets,loadoutLevel} from './platoon.js'
 import {facilities} from './sites.js'
+import {grove,snowForest,roadside} from './woodland.js'
 import {recoilStation} from './weaponStation.js'
 import {bindRig,animateRig,resetStride} from './stride.js'
 import {RocketModels} from './exhaust.js'
@@ -7,6 +8,7 @@ import {Finish} from './grade.js'
 import {fieldFabric,Contacts} from './fieldkit.js'
 import {Breaches} from './breach.js'
 import {Tracks} from './runninggear.js'
+import {Footprints} from './footprints.js'
 import {Mist} from './fog.js'
 import {density} from './ordnance.js'
 import {Uplink} from './objective.js'
@@ -18,7 +20,7 @@ import {makePractice} from './drill.js'
 import {makeBridge} from './bridge.js'
 import {makeCity} from './district.js'
 import {T,v,paint,textures,plain} from './mesh.js'
-import {makeRidge} from './alpine.js'
+import {makeRidge,snowHeight} from './alpine.js'
 import {makePort} from './port.js'
 import {patrolFlight,helicopter,TurretCam} from './tern.js'
 import {viewgun,vehicle,soldier} from './models.js'
@@ -108,7 +110,14 @@ export class View{
   else if(g.coast)makeBridge(this,g,maps,lite)
   else makePort(this.scene,g,maps,lite)
   this.breaches=new Breaches(this,g,maps,lite)
-  if(!g.range)this.facilities=facilities(this,g,lite)
+  if(!g.range){
+   const site=this.facilities=facilities(this,g,lite)
+   const wind=this.wind={value:new T.Vector2()}
+   if(g.snow)snowForest(site,snowHeight,lite,wind)
+   if(g.coast)grove(site,this.coastalTrees,false,lite,wind)
+   roadside(site,g,lite,wind)
+   site.commit()
+  }
   if(!lite)this.hands.traverse(m=>{if(m.material?.isMeshPhongMaterial)finishMaterial(m.material,'gun',maps)})
   this.mist=new Mist(this)
   this.weather=weather(this);this.sea=this.scene.getObjectByName('sea')
@@ -124,6 +133,7 @@ export class View{
    return {car,shadow}
   })
   if(!g.range&&!lite)this.tracks=new Tracks(this,g)
+  if(g.snow&&!g.range&&!lite)this.footprints=new Footprints(this)
   if(!g.range)this.flightDeck=new FlightDeck(this)
   if(!g.range){
    this.heli=helicopter(this);this.scene.add(this.heli)
@@ -194,7 +204,7 @@ export class View{
   this.renderer.dispose()
  }
  reset(g){
-  this.performance.reset();this.resize();this.tracks?.reset()
+  this.performance.reset();this.resize();this.tracks?.reset();this.footprints?.reset()
   for(const arr of [this.particles,this.traces,this.casings]){
    for(const o of arr){this.freeEffect(o)}
    arr.length=0
@@ -384,6 +394,7 @@ export class View{
    if(skin)this.platoon.equip(skin,u,lod)
    animateRig(this.troops[u.id],u,t,lod>0)
   }
+  this.footprints?.draw(g)
   this.contacts?.draw(g)
   this.guns.forEach((m,i)=>m.visible=i===p.gun&&!p.drone)
   this.ternCam?.update(this,p.drone,t)
@@ -412,6 +423,7 @@ export class View{
   this.effects.draw(this.clouds,this.particles)
   const r=this.renderer
   if(g.range)this.rangeTick(g)
+  this.wind?.value.set(g.time,g.rain)
   this.facilities?.update(g,cam)
   this.district?.update(g)
   if(this.finish&&this.cfg.quality===2)this.finish.draw(this,cam)

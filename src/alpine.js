@@ -1,6 +1,6 @@
 import {T,Batch,v,label,paint,unlit,plain} from './mesh.js'
-import {rng} from './level.js'
 import {finishMaterial} from './material.js'
+import {ridgeGeology} from './stone.js'
 import {small,flagPosts} from './port.js'
 const snow=0xe2ebee,steel=0x485363,dark=0x232e3a,trim=0xcb4f24
 function array(b,x,y,z,scale,rot){
@@ -24,7 +24,7 @@ function array(b,x,y,z,scale,rot){
  pivot.scale.setScalar(scale);b.add(pivot)
  const base=dish.finish(b);base.position.set(x,y,z);base.scale.setScalar(scale)
 }
-function snowHeight(x,z){
+export function snowHeight(x,z){
  const d=Math.max(Math.abs(x)-52,Math.abs(z)-65)
  const w=Math.min(1,Math.max(0,(d-4)/62))
  const wave=Math.sin(x*.152+.8*Math.cos(z*.19))+Math.sin(z*.25+x*.16)*.39+Math.cos(z*.114+x*.095)
@@ -43,23 +43,10 @@ function mountain(scene,tex,lite){
  hills.computeVertexNormals()
  const ring=new T.Mesh(hills,new T.MeshLambertMaterial({map:tex.snow,color:0xb2c5d2}))
  ring.rotation.x=-Math.PI*.5;scene.add(ring)
- const b=new Batch,r=rng(275)
- // Bands of alpine firs with snow on the upper surfaces.
- for(let i=0;i<(lite?125:295);i++){
-  let a=r()*Math.PI*2,rad=.918+r()*.574
-  let x=Math.cos(a)*rad*79,z=Math.sin(a)*rad*89
-  const h=3+r()*9,y=snowHeight(x,z)
-  b.cyl(0x45463e,x,y+h*.32-1,z,.29,h*.88,5)
-  for(let j=0;j<3;j++){
-   const rr=h*(.24-.044*j),top=y+h*(.3+j*.218)
-   b.cyl(0x293c3c,x,top,z,rr,h*.48,7,0,0,.02)
-   b.cyl(0xc7d3d8,x,top+h*.054,z,rr*.85,h*.42,7,0,0,.02)
-  }
- }
- b.finish(scene,false)
+
 }
 export function makeRidge(scene,level,tex,lite){
- const b=new Batch(),rand=rng(188)
+ const b=new Batch()
  const ice=new T.MeshLambertMaterial({map:tex.snow,vertexColors:true})
  const stone=new T.MeshLambertMaterial({map:tex.rock,vertexColors:true})
  const siding=new T.MeshLambertMaterial({map:tex.wall,vertexColors:true,color:0xe7f2fe})
@@ -102,7 +89,7 @@ export function makeRidge(scene,level,tex,lite){
  })
  const decal=new T.Mesh(new T.PlaneGeometry(102,128),new T.MeshLambertMaterial({map:track,transparent:true,depthWrite:false}))
  decal.rotation.x=-Math.PI/2;decal.position.y=.01;decal.receiveShadow=true;scene.add(decal)
- const slab=new T.DodecahedronGeometry(.58,0)
+ ridgeGeology(scene,level,tex,lite)
  for(let o of level.objects){
   const {x,y,z,w,d,h,top,color}=o
   if(o.structural)continue
@@ -110,12 +97,7 @@ export function makeRidge(scene,level,tex,lite){
   case 'case':case 'drum':{
    const q=new Batch;small(q,o);o.mesh=q.finish(scene);o.mesh.position.set(x,y,z);break
   }
-  case 'rock':{
-   const tilt=rand()*.49
-   b.add(slab,0x959da4,x,h*.34,z,w,1.03*h,d,.1,tilt,-.14,stone)
-   b.add(slab,snow,x,h*.68,z,w*.87,h*.61,d*.87,.1,tilt,-.14,ice)
-   break
-  }
+  case 'rock':break
   case 'radar':{
    b.cyl(steel,x,3.5,z,3.25,7,14)
    b.cyl(trim,x,5.4,z,3.26,.72,14)
