@@ -10,8 +10,11 @@ let html=fs.readFileSync('src/index.html','utf8').replace('/*style*/',()=>fs.rea
 fs.writeFileSync(out+'/app.js',js)
 fs.writeFileSync(out+'/index.html',html.replace('<!--js-->','<script src="app.js"></script>'))
 if(process.argv.includes('--standalone')){
+ // Only the hosted game can be installed. Keep the portable HTML self-contained.
+ html=html.replace(/<link rel="(?:manifest|apple-touch-icon)"[^>]*>/g,'')
  const assets={}
  for(const file of fs.readdirSync('public',{recursive:true})){
+  if(/^icon-\d+\.png$/.test(file))continue
   let mime={'.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream'}[path.extname(file)]
   if(mime)assets[file.replaceAll('\\','/')] = 'data:'+mime+';base64,'+fs.readFileSync('public/'+file).toString('base64')
  }

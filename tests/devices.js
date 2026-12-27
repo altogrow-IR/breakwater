@@ -62,16 +62,17 @@ async function layout(p,tag){
  const result=await p.evaluate(()=>{
   const visible=[...document.querySelectorAll('#touch button')].filter(b=>b.offsetWidth)
   const rect=b=>b.getBoundingClientRect()
+  const name=b=>b?.hasAttribute('data-fullscreen')?'fullscreen':b?.dataset.key
   const issues=[]
   for(const b of visible){
    const r=rect(b)
    const owner=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
-   if(r.x<-.1||r.y<-.1||r.right>innerWidth+.4||r.bottom>innerHeight+.4||owner!==b)issues.push([b.dataset.key,'inaccessible',owner?.dataset.key])
+   if(r.x<-.1||r.y<-.1||r.right>innerWidth+.4||r.bottom>innerHeight+.4||owner!==b)issues.push([name(b),'inaccessible',name(owner)])
    for(let a of visible){
-    if(a.dataset.key>=b.dataset.key)continue
+    if(a===b||name(a)>=name(b))continue
     const q=rect(a)
     const area=Math.max(0,Math.min(q.right,r.right)-Math.max(q.x,r.x))*Math.max(0,Math.min(q.bottom,r.bottom)-Math.max(q.y,r.y))
-    if(area>Math.min(q.width*q.height,r.width*r.height)*.16)issues.push([a.dataset.key,b.dataset.key,Math.round(area)])
+    if(area>Math.min(q.width*q.height,r.width*r.height)*.16)issues.push([name(a),name(b),Math.round(area)])
    }
   }
   return {issues,n:visible.length}

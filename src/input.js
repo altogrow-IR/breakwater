@@ -1,6 +1,7 @@
 import {getCode} from './bindings.js'
 import {attachment} from './attachments.js'
 import {Touch} from './touch.js'
+import {guardCombat} from './combatguard.js'
 import {guns,clamp} from './level.js'
 export class Input{
  constructor(canvas,cfg,touch,playing,pause,unit){
@@ -15,7 +16,7 @@ export class Input{
   })
   document.addEventListener('pointerlockerror',()=>{if(!this.locked)this.dragMode=true})
   window.addEventListener('keydown',e=>{
-   if(!playing())return
+   if(!playing()||e.code==='F11')return
    e.preventDefault()
    const code=getCode(this.cfg.bindings,e.code)
    this.keys[code]=true
@@ -34,7 +35,7 @@ export class Input{
    if(code==='Escape'||code==='KeyP')stop()
   })
   window.addEventListener('keyup',e=>{this.keys[getCode(this.cfg.bindings,e.code)]=false})
-  window.addEventListener('contextmenu',e=>e.preventDefault())
+  guardCombat(canvas.parentElement,playing)
   // Delegate pointer events to the persistent surface parent. The
   // WebGL canvas itself can change between missions when toggling MSAA.
   canvas.parentElement.addEventListener('mousedown',e=>{

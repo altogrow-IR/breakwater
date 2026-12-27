@@ -23,6 +23,14 @@ export class Hud{
   this.canvas.width=w*d;this.canvas.height=h*d
   this.scale=clamp(Math.min(w/1200,h/720),.7,2)
   this.w=w/this.scale;this.h=h/this.scale
+  // Measure only on resize. Shift the edge readouts away from the notch
+  // and home indicator, leaving the sight aligned with the 3D camera.
+  const style=getComputedStyle(document.documentElement)
+  const inset=side=>(parseFloat(style.getPropertyValue('--cut-'+side))||0)/this.scale
+  this.top=inset('top')
+  this.bottom=inset('bottom')
+  this.mapLeft=Math.max(31,inset('left')+5)
+  this.mapTop=15+this.top
   this.c.setTransform(d*this.scale,0,0,d*this.scale,0,0)
  }
  text(s,x,y,size=16,col=white,align='center',font='Raj'){
@@ -88,7 +96,8 @@ export class Hud{
   if(e.type==='spawn'){this.blood=0;this.killer=''}
  }
  radar(g,full){
-  const c=this.c,p=g.me.drone||g.me,r=full?Math.min(this.h*.4,this.w*.4):this.touch?58:86,x=full?this.w/2:r+31,y=full?this.h/2:this.touch?r+15:this.h-r-31
+  const c=this.c,p=g.me.drone||g.me,r=full?Math.min(this.h*.4,this.w*.4):this.touch?58:86
+  const x=full?this.w/2:r+this.mapLeft,y=full?this.h/2:this.touch?r+this.mapTop:this.h-r-31-this.bottom
   c.save();c.translate(x,y)
   if(full)this.rect(-this.w/2,-this.h/2,this.w,this.h,'#081018b3')
   this.rect(-r,-r,2*r,2*r,'#071722ce')
@@ -186,12 +195,14 @@ export class Hud{
   const p=g.me,w=this.w,h=this.h,m=w/2,cy=h/2
   const accuracy=p.shots?Math.round(100*p.hits/p.shots):0
   this.reticle(g,dt)
+  this.c.save();this.c.translate(0,this.top)
   this.rect(m-194,19,388,54,'#07131bbc')
   this.text('命中 '+p.kills+' / '+g.limit,m-126,46,18,blue)
   this.text(timeString(Math.ceil(g.duration-g.time)),m,45,29,white,'center','Barlow')
   this.text('命中率 '+accuracy+'%',m+119,46,18,white)
   this.rect(m-194,72,388*clamp(p.kills/g.limit),3,blue)
   if(!this.touch)this.text('TRAINING   /   03',32,39,18,gold,'left')
+  this.c.restore()
   if(g.warmup){
    this.rect(m-159,cy-115,318,74,'#09152186')
    this.text('最初の射撃で計測開始',m,cy-92,21,white)
@@ -207,7 +218,7 @@ export class Hud{
    this.text(p.reload?'装填中':guns[p.gun].auto?'AUTO':'SEMI',w-213,h-55,15,p.reload?gold:white,'left')
    this.text(p.mag,w-61,h-70,49,p.mag<5?gold:white,'right','Barlow')
    if(view.cfg.tips)this.text(this.dragMode&&!this.pad?'視点　右・中ドラッグ / 矢印キー　　 1〜6　武器切替':this.pad?'Y   武器切替       X   リロード       MENU   メニュー':'1 〜 6   武器切替       R   リロード       ESC   メニュー',m,h-40,15)
-  }else this.text(guns[p.gun].name+'    '+p.mag+' / '+weapon(p).mag,m,h-24,17)
+  }else this.text(guns[p.gun].name+'    '+p.mag+' / '+weapon(p).mag,m,h-24-this.bottom,17)
  }
  draw(g,view,dt,k){
   const c=this.c,p=g.me,w=this.w,h=this.h,m=w/2,cy=h/2,alive=p.hp>0,t=g.time
@@ -301,6 +312,7 @@ export class Hud{
     this.text(Math.ceil(a.t*10)/10+' s',x,y+30,14,red)
    }
   }
+  c.save();c.translate(0,this.top)
   if(this.touch&&w<700){
    const cx=m+26
    this.rect(cx-96,16,192,43,'#091722d9')
@@ -339,6 +351,7 @@ export class Hud{
    this.rect(m-span/2,108,span,32,'#071623cf')
    this.text(this.notice.msg,m,124,18,this.notice.col)
   }
+  c.restore()
   if(this.reward?.end>t)this.text(this.reward.msg,m,p.drone?cy-79:cy+156,18,white)
   if(!this.touch&&w>810){
    for(const [i,e] of this.feed.filter(e=>e.end>t).entries()){
@@ -377,10 +390,10 @@ export class Hud{
    }
    if(p.gun===6&&!p.mag&&!p.reserve)this.text(this.pad?'弾切れ   /   Y で切替':'弾切れ   /   1 で主武器へ',m,cy+41,14,gold)
    else if(p.mag<=Math.min(5,Math.floor(weapon(p).mag*.33))&&!p.reload)this.text(this.pad?'[ X ]  リロード':'[ R ]  リロード',m,cy+41,14,gold)
-  }else if(alive&&!p.drone)this.text('HP '+Math.ceil(p.car?g.car.hp:p.hp)+'     '+guns[p.gun].name+'   '+p.mag+' / '+weapon(p).mag+'    支援 '+g.support+'%',m,h-24,17)
+  }else if(alive&&!p.drone)this.text('HP '+Math.ceil(p.car?g.car.hp:p.hp)+'     '+guns[p.gun].name+'   '+p.mag+' / '+weapon(p).mag+'    支援 '+g.support+'%',m,h-24-this.bottom,17)
   if(g.lan)this.text('LAN  /  '+g.code+'   '+g.units.filter(u=>u.human).length+'P'+(g.ping!=null&&cfg.stats?'   '+Math.round(g.ping)+' ms':''),25,this.touch?137:cfg.stats?54:29,15,white,'left')
   if(this.radio&&cfg.subtitles&&alive&&!k.map&&!k.board){
-   const y=this.touch?h-54:h-81
+   const y=this.touch?h-54-this.bottom:h-81
    c.font='16px Raj,"Noto Sans CJK JP",sans-serif'
    const ww=c.measureText(this.radio.caption).width+85
    this.rect(m-ww/2,y-16,ww,33,'#061624bd')

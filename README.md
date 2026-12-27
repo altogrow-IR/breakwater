@@ -6,6 +6,18 @@
 
 ![霧島港の兵士と積替ヤードを高画質設定で撮影](docs/images/patrol.jpg)
 
+## 全画面とスマートフォン操作（2.0.1）
+
+**戦闘中の長押し**　照準・射撃・蘇生のボタンや戦場を長押ししたときの文字選択とコピーメニューを抑えました。移動しながら射撃ボタンを押したまま視点を動かせます。LANの部屋番号は通常どおり選択・コピーできます。
+
+**全画面の切り替え**　メニューの「全画面」ボタンはスマートフォンの縦画面では右下、広い画面では右上にあります。戦闘中はタッチ画面右上の四隅のアイコンか、一時停止メニューの「全画面」を選びます。対応ブラウザーでは同じボタンで解除できます。PCでは Alt + Enter も使えます。
+
+**iPhoneでブラウザーのバーを隠すには**　直接切り替えられない場合は出撃前に次の操作をしてください。
+
+1. Safariで[ブラウザー版](https://altogrow-ir.github.io/breakwater/)を開き、共有をタップします。「…」の中にある場合もあります。
+2. 「ホーム画面に追加」を選び、「Webアプリとして開く」が表示された場合はオンにして「追加」をタップします。
+3. ホーム画面に追加された **BREAKWATER** から起動します。iOSのステータスバーなどが残る場合があります。Safariで進行中の試合は引き継がれません。起動には通信が必要です。
+
 ## バージョン 2.0 の見どころ
 
 [旧版と新版を画像の上で見比べる](https://altogrow-ir.github.io/breakwater/compare/)　｜　[ダウンロード](#ダウンロード)
@@ -24,7 +36,7 @@
 
 ## ダウンロード
 
-[GitHubのリリース一覧](https://github.com/altogrow-IR/breakwater/releases) で、用途に合わせてファイルを選べます。
+[2.0.1 ダウンロード](https://altogrow-ir.github.io/breakwater/downloads/v2.0.1/)　｜　[GitHubのリリース一覧](https://github.com/altogrow-IR/breakwater/releases)
 
 | やりたいこと | ファイル | 最初に開くもの |
 | --- | --- | --- |
@@ -172,6 +184,9 @@ npm start
 | `npm test` | ルール、戦闘、衝突判定、航空機、装備、表示などの自動テスト |
 | `node tests/lan.js` | ループバックでLANサーバーと8接続をテスト |
 | `node tests/smoke.js` | 生成済み単体HTMLの起動と操作をChromiumでテスト |
+| `node tests/touch-guard.js` | 長押し、移動と射撃の同時操作、戦闘外の文字選択を確認 |
+| `node tests/fullscreen.js` | メニュー、戦闘中、一時停止画面での全画面切り替えと未対応時の案内を検査 |
+| `node tests/mobile-match.js` | ビルド済みのゲームで雪山に出撃し、照準、射撃、全画面、再開を確認。WebKitでの実行は `WEBKIT=1` を指定 |
 | `node tests/recovery.js` | ポート3000のゲームで描画の一時停止、復旧、試合再開をChromiumでテスト |
 | `node tests/inspection.js` | 兵士の装備表示、照明切り替え、動作の再生位置を3サイズで確認 |
 | `node tests/comparison.js` | 旧版と新版の比較ページを4サイズで開き、7場面の切り替えとスライダーを確認 |

@@ -20,6 +20,7 @@ import {Client} from './protocol.js'
 import {FrameClock,step} from './performance.js'
 import {Playback,testConfig,description,loading as benchLoading,results as benchResults,saveMeasurements} from './benchmark.js'
 import {Input} from './input.js'
+import {displayControls} from './fullscreen.js'
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
 let canvas=$('#world'),smooth
 const menu=$('#menu'),game=$('#game'),overlay=$('#overlay')
@@ -36,6 +37,7 @@ if(!window.assets&&/^https?:$/.test(location.protocol))fetch('./capabilities').t
 let mode='home',view,g,historyLog,toastTimer=0
 const clock=new FrameClock()
 const controls=new Input(canvas,cfg,touch,()=>mode==='battle',pause,()=>g.me)
+const display=displayControls({touch,mode:()=>mode,pause,resize,toast})
 function save(){
  try{localStorage.breakwater=JSON.stringify(cfg)}catch{}
  $('#volume use').setAttribute('href',cfg.mute?'#mute':'#audio')
@@ -75,6 +77,7 @@ function settings(inGame=false){
 }
 const editor=new KeyEditor(cfg,save)
 function backToMenu(){
+ if(display.help.open)return display.help.close()
  if(trial)return closeTest()
  if(preview?.inspection.dialog.open)return preview.inspection.close()
  if(editor.dialog.open)return editor.back()
@@ -121,6 +124,7 @@ document.addEventListener('input',e=>{
 for(const event of ['pointerdown','keydown'])document.addEventListener(event,()=>mix.start(),{once:true})
 document.addEventListener('click',e=>{
  const btn=e.target.closest('button')
+ if(btn?.hasAttribute('data-fullscreen'))return display.toggle()
  if(!btn||mode==='battle'||mode==='loading')return
  mix.start();mix.cue('select')
  if(btn.dataset.track!=null)return listening.select(+btn.dataset.track,toast)
@@ -154,7 +158,6 @@ document.addEventListener('click',e=>{
  case 'benchCancel':case 'benchBack':closeTest();break
  case 'editKeys':editor.show();break
  case 'volume':cfg.mute=!cfg.mute;save();break
- case 'fullscreen':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>toast('全画面表示を利用できません'));break
  case 'deploy':deploy();break
  case 'practice':deploy('',true);break
  case 'join':join();break
@@ -232,7 +235,13 @@ function paused(){
   modal(heading('RESTORING','3D描画を復旧中')+'<p>'+(network?'LAN対戦は進行中です。':'試合を一時停止しました。')+'描画が復旧すると、ここから戦闘に戻れます。</p><button class="minor" id="exit">戦闘を終了してメニューへ</button>')
   return
  }
- modal(heading(network?'LAN MATCH':'PAUSED',network?'対戦進行中　/　'+roomCode:'一時停止')+'<p>'+(g.range?'射撃訓練':levels[cfg.map][1]+'　/　'+rules[g.rule].name)+'　　　残り '+timeString(Math.ceil(g.duration-g.time))+'</p><button class="cta" id="resume">'+icon('go')+'<strong>戦闘に戻る</strong></button><div class="tools"><button class="minor" id="options">設定</button><button class="minor" id="guide">操作方法</button></div><button class="minor" id="exit">戦闘を終了してメニューへ</button>')
+ modal(heading(network?'LAN MATCH':'PAUSED',network?'対戦進行中　/　'+roomCode:'一時停止')+
+  '<p>'+(g.range?'射撃訓練':levels[cfg.map][1]+'　/　'+rules[g.rule].name)+'　　　残り '+timeString(Math.ceil(g.duration-g.time))+'</p>'+
+  '<button class="cta" id="resume">'+icon('go')+'<strong>戦闘に戻る</strong></button>'+
+  '<div class="tools pause-tools"><button class="minor" id="options">設定</button><button class="minor" id="guide">操作方法</button>'+
+  '<button class="minor" data-fullscreen>'+display.markup+'</button></div>'+
+  '<button class="minor" id="exit">戦闘を終了してメニューへ</button>')
+ display.sync()
 }
 function pause(){
  if(mode!=='battle')return
@@ -242,6 +251,7 @@ function resume(){
  if(mode!=='pause'&&mode!=='loading')return
  if(sceneLost){paused();network?.send({},0,true);free();mix.update('pause');return}
  overlay.hidden=true;mode='battle';clock.reset(performance.now());controls.reset()
+ document.getSelection()?.removeAllRanges()
  if(!controls.locked)controls.lock()
  mix.update('play');cancelAnimationFrame(frameId);frameId=requestAnimationFrame(frame)
 }
@@ -249,6 +259,7 @@ function disconnect(){
  network?.close();network=null
 }
 function home(){
+ if(display.help.open)display.help.close()
  historyLog=null;disconnect()
  mode='home';free();game.hidden=overlay.hidden=true;menu.hidden=false;page('home');mix.training=false;mix.update('menu')
 }
@@ -396,6 +407,7 @@ async function deploy(code='',range=false){
 }
 function result(){
  if(mode==='result')return
+ if(display.help.open)display.help.close()
  listening.stop();mode='result';disconnect();free();mix.result(g.winner)
  historyLog?.record(g,g.events,true)
  award(career,g);resultsPanel()
@@ -487,7 +499,11 @@ function frame(now){
  if(g.winner!==null)result()
  else frameId=requestAnimationFrame(frame)
 }
-window.addEventListener('resize',()=>{if(!sceneLost)view?.resize();hud.resize()})
+function resize(){
+ if(!sceneLost)view?.resize()
+ hud.resize()
+}
+window.addEventListener('resize',resize)
 function atmosphere(){
  const r=rng(119),canvas=$('#sparks'),c=canvas.getContext('2d')
  const mask=document.createElement('canvas');mask.width=880;mask.height=320

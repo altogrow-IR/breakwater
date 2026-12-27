@@ -101,7 +101,7 @@ export class Touch{
   const setText=(key,txt)=>{if(b[key].textContent!==txt)b[key].textContent=txt}
   toggle('aim',!!a.aim);toggle('duck',!!a.duck);toggle('command',g.order>=0)
   toggle('board',!!a.board);toggle('map',!!a.map);toggle('support',g.support===100)
-  b.map.style.cssText='left:'+31*hud.scale+'px;top:'+15*hud.scale+'px;width:'+116*hud.scale+'px;height:'+116*hud.scale+'px'
+  b.map.style.cssText='left:'+hud.mapLeft*hud.scale+'px;top:'+hud.mapTop*hud.scale+'px;width:'+116*hud.scale+'px;height:'+116*hud.scale+'px'
   b.interact.hidden=!(aid||p.car||g.canEnter())
   setText('interact',aid?'蘇生':p.car?'降車':'乗車')
   setText('ability',g.abilityTime?Math.ceil(g.abilityTime)+'s':['装甲','治療','索敵'][p.primary])

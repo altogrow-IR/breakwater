@@ -1,0 +1,16 @@
+{
+  "name": "BREAKWATER　ブレイクウォーター",
+  "short_name": "BREAKWATER",
+  "lang": "ja",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display_override": ["fullscreen", "standalone"],
+  "display": "standalone",
+  "background_color": "#0b1014",
+  "theme_color": "#101619",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

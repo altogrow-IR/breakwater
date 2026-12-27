@@ -1,6 +1,6 @@
 {
   "name": "breakwater",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "BREAKWATER • Japanese-language WebGL 2 combined-arms FPS",
   "scripts": {
     "test": "node --test --test-isolation=none tests/*.test.js",

@@ -25,9 +25,9 @@ export function guide(which,map){
  const help=tab('guide',index,['マウス・キー','ゲームパッド','タッチ','戦い方'])
  if(index===3)return help+fieldGuide()
  const texts=[
-  '戦闘不能時は 1～3 で安全な拠点、4～6 で次の兵科を指定。射撃訓練では 1～6 で武器を切替。装甲車は W S で前後、A D で旋回、SHIFT で砲塔を正面に戻します。',
+  '戦闘不能時は 1～3 で安全な拠点、4～6 で次の兵科を指定。射撃訓練では 1～6 で武器を切替。装甲車は W S で前後、A D で旋回、SHIFT で砲塔を正面に戻します。Alt + Enter で全画面を切り替えます。',
   '標準配列に対応。LS / RS はスティック押し込み。メニューは十字キーで移動、A で決定、B で戻り、LB / RB でタブ切替。',
-  'スマートフォンでは横画面を推奨します。画面の情報が重なるときは、ブラウザのツールバーを閉じてください。'
+  '横画面を推奨します。全画面は右上の四隅のアイコン、または一時停止メニューから選べます。iPhoneでは画面の案内に沿ってホーム画面から起動してください。'
  ]
  const body=index!==2?'<div class="keys">'+(index?padGuide:keys).map(([a,b])=>'<div class="row">'+a+'<kbd>'+(index?b:keysInText(map,b))+'</kbd></div>').join('')+'</div>':
  '<div class="gestures">'+[
