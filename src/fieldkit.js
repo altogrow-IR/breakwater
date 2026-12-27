@@ -75,6 +75,11 @@ export class Contacts{
    const rig=this.vw.troops[u.id]
    if(!rig.m.visible||Math.abs(u.x-eye.x)>75||Math.abs(u.z-eye.z)>75||u.vy>0||u.vy<-.03)continue
    const x=u.x,z=u.z,y=u.y+.029,a=u.yaw
+   if(rig.casualty?.weight>0){
+    const k=rig.casualty.weight
+    this.plot(x,y,z,-rig.m.rotation.y,1.07,1.19+1.24*k)
+    continue
+   }
    if(!u.hp){this.plot(x-.56*Math.sin(a),y,z+.56*Math.cos(a),a,1.02,2.37);continue}
    this.plot(x,y,z,a,1.18,1.21)
    if(this.lite||Math.hypot(u.x-eye.x,u.z-eye.z)>38)continue

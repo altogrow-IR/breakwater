@@ -199,3 +199,78 @@ test('packed embroidery uses the spare surface bytes, with UV padding on every n
  }
  assert.equal(tiles.size,16)
 })
+
+test('fallen troops stay above the floor, bend asymmetrically, and settle at the rescue location',()=>{
+ const point=v()
+ for(const team of [0,1]){
+  const {skin,p,r,step}=rig(team)
+  Object.assign(p,{hp:0,rescuable:true,downAt:0,primary:1,gun:1,eye:1.62,aim:0})
+  let previous=1
+  for(let n=0;n<34;n++){
+   const t=n/45
+   step(t,n%3)
+   const h=skin.root.position.y
+   assert.ok(h<=previous+.016)
+   previous=h
+   const joints=skin.joints
+   for(const joint of [joints.AnkleL,joints.AnkleR]){
+    const height=joint.getWorldPosition(point).y
+    assert.ok(height>=.086&&height<.2,'boot at '+height)
+   }
+   assert.ok(skin.root.position.z<.18)
+   if(n%4===0){
+    for(const id of new Set(skin.body.geometry.index.array)){
+     skin.body.getVertexPosition(id,point)
+     assert.ok(skin.body.boundingSphere.containsPoint(point))
+     point.applyMatrix4(skin.body.matrixWorld)
+     assert.ok(point.y>=-.029,'floor clearance '+point.y+' at '+n)
+    }
+   }
+  }
+  assert.ok(Math.abs(skin.legs[0].shin.rotation.x-skin.legs[1].shin.rotation.x)>.37)
+  assert.equal(r.casualty.weight,1)
+  Object.assign(p,{hp:68,eye:1.36,rescuable:false})
+  step(.76)
+  assert.equal(r.casualty.weight,1)
+  step(.93)
+  assert.ok(r.casualty.weight>.2&&r.casualty.weight<.8)
+  p.eye=1.62
+  step(1.11)
+  assert.equal(r.casualty.weight,0)
+  assert.equal(skin.root.rotation.x,0)
+  assert.ok(skin.root.position.y>.84)
+  assert.equal(skin.body.boundingSphere.radius,1.62)
+ }
+})
+test('falls choose clearance beside solid cover and do not leak into a distant deployment',()=>{
+ const {r,p,step,skin}=rig()
+ const wall={left:-.26,right:.26,near:.41,far:2,hp:Infinity,y:0,top:2}
+ Object.assign(p,{hp:0,rescuable:true,downAt:0})
+ animateRig(r,p,.75,true,[wall])
+ assert.ok(Math.abs(r.casualty.offset)>1.48)
+ const angle=r.casualty.offset
+ wall.hp=0
+ animateRig(r,p,.77,true,[wall])
+ assert.equal(r.casualty.offset,angle)
+ Object.assign(p,{x:10,z:20,hp:100,rescuable:false})
+ step(.79)
+ assert.equal(r.casualty.weight,0)
+ assert.equal(skin.root.rotation.x,0)
+ assert.equal(r.m.position.x,10)
+})
+test('an assisting soldier frees the support hand and returns it to the weapon after aid',()=>{
+ const {skin,p,step}=rig()
+ const before=v(),after=v()
+ Object.assign(p,{eye:1.02,reviving:-1,aid:0})
+ const wrist=skin.joints.WristL
+ step(0)
+ wrist.getWorldPosition(before)
+ p.reviving=3;p.aid=.5
+ step(.23)
+ wrist.getWorldPosition(after)
+ assert.ok(after.y<before.y-.14)
+ assert.ok(skin.joints.WristR.getWorldPosition(v()).distanceTo(skin.joints.Weapon.localToWorld(v(.042,-.066,-.181)))<.002)
+ p.reviving=-1;p.aid=0
+ step(.51)
+ assert.ok(before.distanceTo(wrist.getWorldPosition(after))<.035)
+})

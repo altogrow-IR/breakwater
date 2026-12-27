@@ -401,7 +401,7 @@ export class View{
    const distance=Math.hypot(u.x-cam.position.x,u.y+.98-cam.position.y,u.z-cam.position.z)
    const lod=loadoutLevel(this.cfg.quality,distance,Math.min(4,this.cfg.fov/cam.fov),skin?.level)
    if(skin)this.platoon.equip(skin,u,lod)
-   animateRig(this.troops[u.id],u,t,lod>0)
+   animateRig(this.troops[u.id],u,t,lod>0,g.objects)
   }
   this.occlusion?.actors(cam.position,this.troops)
   this.footprints?.draw(g)

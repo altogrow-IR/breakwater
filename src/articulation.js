@@ -7,6 +7,8 @@ const ease=(a,b,t)=>T.MathUtils.smoothstep(t,a,b)
 const windowed=(t,a,b,c,d)=>ease(a,b,t)*(1-ease(c,d,t))
 const axis=v(0,-1,0),aim=v(),normal=v(),elbow=v(),tip=v(),grip=v(),hold=v()
 const spin=new T.Quaternion,torso=new T.Quaternion,rest=new T.Quaternion
+const targetRotation=new T.Quaternion(),angles=new T.Euler()
+const mix=(a,b,k)=>a+(b-a)*k
 
 // Two-bone IK in chest space. Project the pole onto the plane normal to
 // the shoulder-to-hand vector. Keeping a nonzero bend removes elbow pops
@@ -37,10 +39,15 @@ export function reach(arm,target,handRotation,flair=0){
 export function upperBody(s,u,rig,t,lean,dying){
  const j=s.joints,w=j.Weapon,mag=j.Magazine
  const {amount,phase}=rig,step=Math.sin(phase*2*pi)
- const shot=u.recoil,ads=u.aim
+ const aid=rig.casualty?.aid||0
+ const press=Math.sin(clamp(u.aid||0)*3*pi)**2
+ const restPose=s.team?-.13:.08
+ const idle=1-dying
+ lean=mix(lean,-.216,dying)
+ const shot=u.recoil*idle,ads=u.aim*idle
  const reload=u.reload?clamp(1-u.reload/weapon(u).reload):0
- const load=windowed(reload,0,.23,.76,1)
- const swap=windowed(reload,.14,.32,.7,.93)
+ const load=windowed(reload,0,.23,.76,1)*idle
+ const swap=windowed(reload,.14,.32,.7,.93)*idle
  const pull=windowed(reload,.3,.46,.53,.689)
  const low=(u.drone||u.reviving>=0)?1:0
  const run=amount*clamp((u.speed-2.16)*.43)*(1-ads)
@@ -48,15 +55,15 @@ export function upperBody(s,u,rig,t,lean,dying){
  const hit=u.melee?windowed(1-u.melee/.64,.06,.26,.29,.72):0
  const settle=clamp(run*.76+low*.92+dying+vault)
  const breath=Math.sin(t*2.8+u.id)*.0041*(1-amount)
- const yaw=(1-ads)*(.075*step*amount-.213)
+ const yaw=mix((1-ads)*(.075*step*amount-.213),.046,dying)
  const roll=-.041*amount*Math.cos(phase*2*pi)-.078*amount*rig.side
  j.Spine.rotation.set(lean*.52,yaw*.32,roll*.64,'YXZ')
  j.Chest.rotation.set(lean*.48,yaw*.68,roll*.36,'YXZ')
  torso.multiplyQuaternions(j.Spine.quaternion,j.Chest.quaternion).invert()
- const look=(1-ads)*(.108*Math.sin(t*1.32+u.id*7)+step*amount*.041)
- const head=clamp(u.pitch*.62,-.58,.61)-.154*load-.127*settle
- j.Neck.rotation.set(-lean*.48+head*.37,look*.41,-.054*ads,'YXZ')
- j.Head.rotation.set(-lean*.52+head*.63,-yaw+look*.59,-.123*ads-.111*load,'YXZ')
+ const look=mix((1-ads)*(.108*Math.sin(t*1.32+u.id*7)+step*amount*.041),u.id%2?.36:-.32,dying)
+ const head=mix(clamp(u.pitch*.62,-.58,.61)-.154*load-.127*settle,.248,dying)-aid*.32
+ j.Neck.rotation.set(-lean*.48+head*.37+.19*dying,look*.41,-.054*ads,'YXZ')
+ j.Head.rotation.set(-lean*.52+head*.63-.19*dying,-yaw+look*.59,-.123*ads-.111*load,'YXZ')
  j.Head.position.x=.017+.026*ads
  const id=s.gunId,launcher=id===6,pistol=id===3
  const stock=launcher?.184:pistol?.104:.146
@@ -68,6 +75,14 @@ export function upperBody(s,u,rig,t,lean,dying){
   -.008+.319*settle+.124*load+step*.027*amount-.172*hit,
   -.483*load+.221*settle+.286*hit+.027*step*amount,'YXZ')
  w.quaternion.premultiply(torso)
+ if(aid>0){
+  w.position.lerp(tip.set(.199,.106,-.13),aid)
+  w.quaternion.slerp(targetRotation.setFromEuler(angles.set(-.505,-.304,.54,'YXZ')),aid)
+ }
+ if(dying>0){
+  w.position.lerp(tip.set(.305,.085,-.245),dying)
+  w.quaternion.slerp(targetRotation.setFromEuler(angles.set(-.791+restPose,1.545,.837,'YXZ')),dying)
+ }
  mag.position.set(-.054*pull,-.055-.179*pull,-.394+.076*pull)
  mag.rotation.set(-.18*pull,.15*pull,.36*pull)
  const [left,right]=s.arms
@@ -85,12 +100,16 @@ export function upperBody(s,u,rig,t,lean,dying){
  hold.applyQuaternion(w.quaternion).add(w.position)
  if(vault>0)hold.lerp(grip.set(-.225,-.243,-.394),vault)
  if(low)hold.set(-.086,-.24,-.324)
+ if(aid>0)hold.lerp(grip.set(-.115,-.167-.058*press,-.423-.047*press),aid)
+ if(dying>0)hold.lerp(grip.set(-.497,-.212,.089),dying)
  rest.setFromAxisAngle(axis,.27*swap).premultiply(w.quaternion)
+ if(aid>0)rest.slerp(targetRotation.setFromEuler(angles.set(-.59,.047,-1.47)),aid)
+ if(dying>0)rest.slerp(targetRotation.setFromEuler(angles.set(-1.35,.34,-.83)),dying)
  reach(left,hold,rest,.18)
  right.fingers[0].rotation.y=.27*shot
  left.thumb.rotation.x=.27*swap
  for(let i=0;i<4;i++){
-  left.fingers[i].rotation.z=(.77*pull-.59*swap-.75*vault)*(1-i*.086)
+  left.fingers[i].rotation.z=(.77*pull-.59*swap-.75*vault-.94*aid-.58*dying)*(1-i*.086)
   if(i)right.fingers[i].rotation.y=-.178*load
  }
 }

@@ -1,4 +1,5 @@
 import {upperBody} from './articulation.js'
+import {recoveryPose,settle} from './recovery-pose.js'
 import {T,v} from './mesh.js'
 import {angle,clamp} from './level.js'
 
@@ -37,7 +38,7 @@ export function solveLeg(leg,dx,down,forward,heel){
 
 export function resetStride(rig){
  rig.time=-1;rig.phase=0;rig.forward=1;rig.side=0;rig.amount=0;rig.duck=0;rig.yaw=0
- rig.feet=[{},{}];rig.fall=0
+ rig.feet=[{},{}];rig.fall=0;rig.casualty=null;rig.down=false
  if(rig.skin)rig.skin.level=-1
 }
 function locomote(rig,u,t){
@@ -92,14 +93,16 @@ function feet(rig,active,u,hip,lift){
   thigh.position.y=rig.skin?0:hip
   solveLeg(leg,x,down,forward,heel)
   const target=rig.feet[index],yaw=rig.yaw,dx=thigh.position.x+x
+  target.forward=forward;target.side=dx
   if(rig.skin)forward-=active.root.position.z
   target.x=u.x+Math.cos(yaw)*dx+Math.sin(yaw)*forward
   target.z=u.z+Math.sin(yaw)*dx-Math.cos(yaw)*forward
   target.pressure=clamp(1-footLift*4.8)
  }
 }
-export function animateRig(rig,u,t,close){
+export function animateRig(rig,u,t,close,objects){
  if(rig.time==null)resetStride(rig)
+ if(rig.skin)recoveryPose(rig,u,t,objects)
  locomote(rig,u,t)
  const {m,shadow,levels,phase,amount:move,duck,skin}=rig
  const fall=u.hp?0:clamp((t-(u.downAt??0))*3.16)
@@ -109,7 +112,7 @@ export function animateRig(rig,u,t,close){
  const slide=clamp((u.slide||0)*8)
  const hip=skin?.867+bob*(1-.67*duck)-duck*.452-slide*.198+breath:.899+bob-.455*duck+.011*breath
  const torso=hip-.918
- const dying=fall*fall*(3-2*fall)
+ const dying=skin?rig.casualty.weight:fall*fall*(3-2*fall)
  const kneel=u.reviving>=0||!!u.drone
  const lean=clamp(u.pitch*.32,-.233,.208)-.082*move+u.recoil*.028-.13*duck-(kneel?.195:0)
  m.position.set(u.x,u.y+dying*.217,u.z)
@@ -117,10 +120,14 @@ export function animateRig(rig,u,t,close){
  shadow?.position.set(u.x,u.y+.025,u.z)
  rig.fall=fall
  if(skin){
+  m.position.y=u.y
+  m.rotation.set(0,-rig.yaw,0,'YXZ')
+  skin.body.boundingSphere.radius=skin.gunId===2?1.8:1.62
   skin.root.position.set(0,hip,.049+.153*duck+.041*slide)
   const bending=clamp(lean-.396*duck-.108*slide-.119,-.87,.21)
   upperBody(skin,u,rig,t,bending,dying)
   feet(rig,skin,u,hip,.092)
+  settle(rig,skin,u,t,solveLeg)
   return
  }
  levels[0].visible=!close;levels[1].visible=close

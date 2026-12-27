@@ -111,6 +111,11 @@ try{
      for(const o of b.objects)if(Math.hypot(o.x-p.x,o.z-p.z)<10&&Number.isFinite(o.hp)){
       o.hp=0;o.brokenAt=b.time-120;if(vw.static[o.id])vw.static[o.id].visible=false
      }
+    }else if(mode==='rescue'||mode==='fall'||mode==='release'){
+     for(let r of vw.troops)r.time=-1
+     const a=b.units[1],bystander=b.units[2]
+     Object.assign(a,{x:.18,y:0,z:47.75,yaw:1.5,pitch:0,hp:0,aim:0,speed:0,respawn:3.8,rescuable:true,inv:0,gun:1,primary:1,reload:0,downAt:b.time-(mode==='fall'?.257:1.256)})
+     if(mode==='rescue')Object.assign(bystander,{x:.3,y:0,z:46.7,yaw:2.98,pitch:-.15,hp:97,aim:0,speed:0,inv:0,gun:1,primary:1,reload:0,eye:1.02,reviving:a.id,aid:.51})
     }else if(mode==='live'){
      for(let i=0;i<90;i++)b.update(1/90,{z:1})
     }else if(mode){
@@ -138,6 +143,7 @@ try{
   await snap('silhouette',[1,49,0,-.32],'squad')
   await snap('passage',[12,32,0,-.19],'squad')
   if(map===0||env.SQUAD){
+   for(let key of ['fall','release','rescue'])await snap(key,[.08,49.49,.02,-.601],key)
    for(let key of ['squad','detail','side','load','crouch','run'])await snap(key,[1,49,0,key==='detail'?-.092:key==='crouch'?-.334:-.23],key)
   }
   for(const [key,pos] of Object.entries(scenes[map]))await snap(key,pos,key==='prints'?key:'')

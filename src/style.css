@@ -580,6 +580,9 @@ html.gamepad .cta kbd:not(:empty)::after{content:'A';font:600 15px Raj;border:1p
 .inspect-stage p{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white}
 .inspect-actions,.inspect-keys{display:flex;gap:1px}
 .inspect-actions{border-top:1px solid #abc7da52}
+.inspect-scrub{display:flex;align-items:center;gap:1.4em;padding:.45em 1.2em 0;background:#0e1b27}
+.inspect-scrub input{accent-color:var(--orange);flex:1;margin:0;min-width:0;height:1.35em;cursor:ew-resize}
+.inspect-scrub output{font:1em Rajdhani,monospace;letter-spacing:.04em;white-space:nowrap;width:7em;text-align:right;color:#bcd6e3}
 .inspect-keys{position:absolute;top:1em;left:1em;flex-direction:column}
 .inspect-keys.zoom{left:auto;right:1em}
 .inspect-keys.environment{top:auto;bottom:1em;min-width:5.6em}
@@ -605,9 +608,14 @@ html.gamepad .cta kbd:not(:empty)::after{content:'A';font:600 15px Raj;border:1p
 }
 
 @media(max-height:460px){
+ #actors .inspect-tip{display:none}
+ #actors .inspect-scrub{padding:.23em .74em}
  #actors .inspect-keys.environment{flex-direction:row;bottom:.33em;left:.36em;gap:1px}
  #actors .inspect-keys.environment span{display:none}
  #actors .inspect-keys.environment button{min-width:3.62em;min-height:2.54em;font-size:.77em;padding-inline:.35em}
+}
+@media(max-width:605px){
+ #actors .inspect-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
 /* Performance test. The progress strip leaves the centre of play clear. */

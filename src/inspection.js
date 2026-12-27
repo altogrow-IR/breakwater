@@ -4,8 +4,29 @@ import {Platoon,patrolAssets} from './platoon.js'
 import {animateRig,resetStride} from './stride.js'
 import {attachment,spec,weapon} from './attachments.js'
 import {clamp} from './level.js'
+import {reviveDuration} from './rescue.js'
 
-const actions=['待機','走行','しゃがみ','照準','リロード']
+const actions=['待機','走行','しゃがみ','照準','リロード','滑走','蘇生']
+const outline=(time,start,end)=>T.MathUtils.smoothstep(time,start,end)
+export function sequence(u,action){
+ return [Math.PI*2/2.82,1.79/4.43,2.5,2.2,weapon(u).reload+.63,1.52,reviveDuration/(u.primary===1?1.45:1)+.84][action]
+}
+// Preview time must be reversible. Derive the action directly so that
+// seeking, dragging the model or switching teams leaves the same pose.
+export function actionAt(u,action,time){
+ const t=time%sequence(u,action)
+ const slide=action===5&&t>=.36?Math.max(0,.68-(t-.36)):0
+ const aid=action===6?clamp((t-.28)/(sequence(u,6)-.84)):0
+ const duck=action===2?1:action===5?outline(t,.25,.48)*(1-outline(t,1.01,1.42)):
+  action===6?outline(t,0,.27)*(1-outline(t,sequence(u,6)-.41,sequence(u,6)-.08)):0
+ u.aim=+(action===3)
+ u.speed=action===1?4.43:slide?3.05+6.4*slide/.68:0
+ u.eye=1.62-.6*duck-.23*clamp(slide*8)*duck
+ u.slide=slide;u.aid=aid
+ u.reviving=aid>0&&aid<1?0:-1
+ u.reload=action===4?Math.max(0,weapon(u).reload-t):0
+ return t
+}
 const conditions=[
  ['霧島港',0xffd5a1,0x9cdaff,0xff793d,0xe1efff,0x9b8b76,.64],
  ['白峰',0xf7fafb,0xa6d2ff,0xccebff,0xd7edff,0xc0cada,.44],
@@ -48,15 +69,25 @@ export class Inspection{
       if(this.rigs)this.lighting()
      }
      if(key==='action'){
-      this.clock=[.2,.182,.2,.12,.47*weapon(this.unit).reload][this.action]
+      this.clock=[.2,.182,.2,.12,.47*weapon(this.unit).reload,.623,sequence(this.unit,6)*.45][this.action]
+      this.last=0
       for(const rig of this.rigs||[])resetStride(rig)
      }
     }
    }
    this.a.schedule()
   })
+  this.dialog.addEventListener('input',e=>{
+   if(e.target!==this.seek)return
+   this.paused=true
+   this.clock=+this.seek.value/1000*sequence(this.unit,this.action)
+   this.dialog.querySelector('[data-play]').textContent='再生'
+   this.last=0
+   this.a.schedule()
+  })
   this.dialog.addEventListener('keydown',e=>{
    if(e.key==='Escape'){e.preventDefault();this.close();return}
+   if(e.target===this.seek)return
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
     this.a.rotY+=e.key==='ArrowLeft'?.28:-.28;this.a.schedule();e.preventDefault()
    }
@@ -77,7 +108,10 @@ export class Inspection{
    '<div class="inspect-keys zoom">'+buttons('zoom',['全身','上半身','顔'])+'</div>'+
    '<div class="inspect-keys environment" role="group" aria-label="戦場の照明と迷彩"><span>照明・迷彩</span>'+buttons('theater',conditions.map(c=>c[0]))+'</div></div>'+
    '<div class="inspect-actions">'+buttons('action',actions)+'<button data-play>'+(this.paused?'再生':'停止')+'</button></div>'+
+   '<div class="inspect-scrub"><input type="range" aria-label="動作の再生位置" min="0" max="999" value="0" data-seek><output></output></div>'+
    '<div class="inspect-tip">ドラッグ・左右キーで回転　/　ダブルクリックで向きをリセット</div>'
+  this.seek=d.querySelector('[data-seek]')
+  this.counter=d.querySelector('output')
   for(const item of d.querySelectorAll('[data-theater]'))item.setAttribute('aria-pressed',String(+item.dataset.theater===this.map))
   d.showModal()
   d.querySelector('.inspect-stage').prepend(a.canvas)
@@ -154,16 +188,20 @@ export class Inspection{
   if(!this.paused&&this.last)this.clock+=Math.min(.12,(t-this.last)/1000)
   this.last=t
   const u=this.unit,rig=this.rigs[this.side],action=this.action
-  u.aim=+(action===3)
-  u.speed=action===1?4.43:0
-  u.eye=action===2?1.02:1.62
-  const duration=weapon(u).reload
-  u.reload=action===4?Math.max(0,duration-this.clock%(duration+.63)):0
+  const time=actionAt(u,action,this.clock),length=sequence(u,action)
+  this.seek.value=Math.min(999,Math.round(time*1000/length))
+  const value=time.toFixed(2)+' / '+length.toFixed(2)+' s'
+  this.counter.textContent=value
+  this.seek.setAttribute('aria-valuetext',value)
   u.z=0
   this.bank.refresh(this.cfg.contrast,this.map===2?.91:0)
   for(const r of this.rigs)r.m.visible=r.shadow.visible=r===rig
   this.bank.equip(rig.skin,u,2)
-  if(action===1){rig.time=this.clock;rig.phase=(this.clock*u.speed/1.79)%1;rig.amount=1;rig.lastX=rig.lastZ=0}
+  if(action===1){
+   rig.time=this.clock;rig.phase=time/length;rig.amount=1;rig.duck=0;rig.lastX=rig.lastZ=0
+  }else if(action>=5){
+   rig.time=-1
+  }
   animateRig(rig,u,this.clock,true)
   const h=[2.1,1.07,.554][this.zoom],aspect=width/height,span=Math.max(h,[1.6,1.28,.68][this.zoom]/aspect)
   Object.assign(this.camera,{left:-span*aspect/2,right:span*aspect/2,top:span/2,bottom:-span/2})
@@ -190,6 +228,7 @@ export class Inspection{
   a.canvas.setAttribute('aria-label','ドラッグで武器を回転。ダブルクリックでリセット')
   a.rotX=this.saved[0];a.rotY=this.saved[1]
   this.dialog.replaceChildren()
+  this.seek=this.counter=null
   a.schedule()
  }
 }
