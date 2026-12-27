@@ -2,7 +2,7 @@
 // graphics device is not a representative FPS measurement for a user GPU.
 import {launchBrowser} from './browser.js'
 import assert from 'node:assert/strict'
-import {mkdirSync} from 'node:fs'
+import {mkdirSync,readFileSync} from 'node:fs'
 const env=process.env,out=env.QA_PATH||'../qa/benchmark'
 mkdirSync(out,{recursive:true})
 const browser=await launchBrowser()
@@ -41,6 +41,13 @@ try{
  assert.match(result,/\d+ 回/)
  assert.ok(await p.locator('.bench-plot rect').count()>0)
  assert.equal(await p.locator('.bench-plot rect').first().evaluate(b=>getComputedStyle(b).stroke),'none')
+ const [download]=await Promise.all([p.waitForEvent('download'),p.click('#benchSave')])
+ assert.match(download.suggestedFilename(),/^BREAKWATER-.*\.csv$/)
+ const csv=readFileSync(await download.path(),'utf8')
+ assert.ok(csv.startsWith('\uFEFF戦場,画質,天候,内部解像度'))
+ assert.equal(csv.trim().split('\r\n').length,1+Number(result.match(/([\d,]+)\s*フレーム\s*\//)[1].replaceAll(',','')))
+ assert.equal(await p.evaluate(()=>JSON.stringify({...localStorage})),original)
+ console.log('Local CSV saved and checked')
  const sizes=[[1366,768],[390,844],[844,390],[375,667],[667,375]]
  for(const [width,height] of sizes){
   await p.setViewportSize({width,height})

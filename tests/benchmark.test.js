@@ -1,10 +1,23 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {Playback,course,description,results,sampleStep,summarize,testConfig,testLength} from '../src/benchmark.js'
+import {Playback,course,description,measurements,results,sampleStep,summarize,testConfig,testLength} from '../src/benchmark.js'
 import {step} from '../src/performance.js'
 import {preferences,options} from '../src/options.js'
 import {walkable} from '../src/level.js'
 import {Battle} from '../src/sim.js'
+
+test('offline spreadsheet export retains all intervals, metadata and draw counts',()=>{
+ const input=[{ms:15.25,calls:96,triangles:310780},{ms:20.75,calls:89,triangles:197332}]
+ const label=description({quality:2,weather:2,map:1},'白峰',{drawingBufferWidth:960,drawingBufferHeight:540})
+ const csv=measurements(input,label,2)
+ const [header,a,b,blank]=csv.split('\r\n')
+ assert.ok(header.startsWith('\uFEFF戦場,画質,天候'))
+ assert.equal(header.split(',').length,12)
+ assert.deepEqual(a.split(','),['白峰','高画質','吹雪','960 × 540','55.556','','20.750','1','15.250','15.250','96','310780'])
+ assert.equal(b,'白峰,高画質,吹雪,960 × 540,55.556,,20.750,2,36.000,20.750,89,197332')
+ assert.equal(blank,'')
+ assert.match(measurements(Array(50).fill(input).flat(),label,2),/55.556,48.193,20.750/)
+})
 
 test('display test keeps player settings separate and cannot start in an active match',()=>{
  const cfg=preferences(false,{adaptive:1,weapon:2,sidearm:2,mod0:2,rule:2,quality:3,map:1,weather:2})

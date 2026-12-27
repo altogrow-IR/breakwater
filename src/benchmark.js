@@ -117,6 +117,35 @@ export function description(cfg,name,gl){
  return [name,presets[cfg.quality],weather,gl.drawingBufferWidth+' × '+gl.drawingBufferHeight].join('　/　')
 }
 
+// Save raw presentation intervals and all draw passes to a local file.
+// No hardware IDs, player identifiers, LAN room numbers or browser
+// fingerprints. Labels are constants from the game plus integer sizes.
+export function measurements(frames,label,quality){
+ const {fps,low,p95}=summarize(frames)
+ const header=['戦場','画質','天候','内部解像度','平均FPS','1% Low (FPS)','95%点 (ms)',
+  'フレーム','経過 (ms)','フレーム時間 (ms)','描画回数','三角形数']
+ const [map,,weather,size]=label.split('　/　')
+ const common=[map,presets[quality],weather,size,fps.toFixed(3),low?.toFixed(3)??'',p95.toFixed(3)]
+ let elapsed=0
+ const rows=frames.map(({ms,calls,triangles},i)=>{
+  elapsed+=ms
+  return [...common,i+1,elapsed.toFixed(3),ms.toFixed(3),calls,triangles].join(',')
+ })
+ return '\uFEFF'+[header.join(','),...rows,''].join('\r\n')
+}
+export function saveMeasurements(trial){
+ const {frames,label,quality}=trial
+ const csv=measurements(frames,label,quality)
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
+ const a=document.createElement('a')
+ a.href=url
+ a.download='BREAKWATER-'+label.split('　/　')[0]+'-'+presets[quality]+'-'+new Date().toISOString().slice(0,19).replaceAll(':','-')+'.csv'
+ document.body.appendChild(a)
+ a.click()
+ a.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+
 export function loading(){
  return '<div class="bench-status" aria-live="polite"><div><b>描画テスト</b><output>準備中</output></div><progress value="0" max="1"></progress><button id="benchCancel">中止　<kbd>ESC</kbd></button></div>'
 }
@@ -148,5 +177,5 @@ export function results(frames,label,quality){
   '<h2>PERFORMANCE</h2><p>'+label+'</p><div class="bench-grid">'+
   line(fps.toFixed(1),'FPS','平均')+line(low==null?'—':low.toFixed(1),'FPS','1% Low')+line(p95.toFixed(1),'ms','95%点')+'</div>'+
   chart(frames)+'<div class="bench-data">'+seconds.toFixed(1)+' 秒　/　'+count.toLocaleString('ja-JP')+' フレーム　/　自動調整オフ<br>1フレーム平均　描画 '+calls+' 回　/　三角形 '+triangles.toLocaleString('ja-JP')+' 枚</div>'+
-  '<p>'+note+'</p><div class="tools"><button class="minor" id="benchAgain">再計測</button><button class="minor" id="benchBack">映像設定に戻る</button></div></div>'
+  '<p>'+note+'</p><div class="tools"><button class="minor" id="benchAgain">再計測</button><button class="minor" id="benchSave" aria-label="描画テストの結果をCSVで保存">CSV保存</button><button class="minor" id="benchBack">映像設定に戻る</button></div></div>'
 }

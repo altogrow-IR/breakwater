@@ -643,11 +643,14 @@ html.gamepad .cta kbd:not(:empty)::after{content:'A';font:600 15px Raj;border:1p
 .bench-grid span{display:block;letter-spacing:.05em;margin-top:.31em}
 .bench-plot div{font-size:.81em;color:#dcdfe2;letter-spacing:.038em}
 .bench-plot svg{width:100%;height:clamp(40px,8vh,87px);margin-top:.52em;display:block;background:#111f29;border-bottom:1px solid var(--line);stroke:none}
+.modal.bench-result .tools{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:.55em}
 .modal.bench-result .tools .minor{padding:.72em .27em;letter-spacing:.016em;min-height:44px}
 .modal.bench-result #benchBack{background:#eb6829;color:#101719}
 .modal.bench-result #benchBack:hover{background:#ff9558}
 @media(max-width:520px){
  .modal.bench-result{padding:1.04em}
+ .modal.bench-result .tools{gap:.35em;grid-template-columns:1fr 1fr 1.28fr}
+ .modal.bench-result .tools .minor{white-space:nowrap;font-size:clamp(11px,3.2vw,14px)}
  .bench-grid b{font-size:2.63em}
  .bench-grid div{padding-inline:.45em}
  .bench-status button{padding-inline:.65em}

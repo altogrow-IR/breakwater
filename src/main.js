@@ -18,7 +18,7 @@ import {Hud,timeString} from './hud.js'
 import {Mixer} from './audio.js'
 import {Client} from './protocol.js'
 import {FrameClock,step} from './performance.js'
-import {Playback,testConfig,description,loading as benchLoading,results as benchResults} from './benchmark.js'
+import {Playback,testConfig,description,loading as benchLoading,results as benchResults,saveMeasurements} from './benchmark.js'
 import {Input} from './input.js'
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
 let canvas=$('#world'),smooth
@@ -149,6 +149,7 @@ document.addEventListener('click',e=>{
  }
  switch(btn.id){
  case 'benchStart':if(mode==='settings')runTest();break
+ case 'benchSave':if(trial?.finished)saveMeasurements(trial);break
  case 'benchAgain':if(trial?.finished)runTest();break
  case 'benchCancel':case 'benchBack':closeTest();break
  case 'editKeys':editor.show();break
@@ -323,6 +324,7 @@ async function runTest(){
     const sample=playback.draw(performance.now())
     if(playback.done){
      ctx.finished=true
+     Object.assign(ctx,{frames:playback.frames,label,quality:opts.quality})
      r.info.autoReset=true
      ctx.controller.abort()
      overlay.classList.remove('profiling')
