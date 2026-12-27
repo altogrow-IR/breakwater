@@ -64,7 +64,11 @@ const run=async()=>{
  for(;;){
   const job=jobs.shift()
   if(!job)return
-  try{bytes+=await job();count++}
+  try{
+   const length=await job()
+   bytes+=length
+   count++
+  }
   catch(err){errors.push(err.message.split('\n')[0]);console.error(errors.at(-1))}
  }
 }
