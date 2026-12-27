@@ -1,0 +1,36 @@
+BREAKWATER    /    ブレイクウォーター
+Game materials and acknowledgements
+
+The scenarios, code for the game, level layouts, tactical diagrams, interface,
+procedural vehicle and weapon models, narrative and radio script were created
+for BREAKWATER. Music, sound effects, environments and radio performances
+were newly generated for the game using OpenAI Sound, then edited, layered
+and spatialized. The four menu illustrations and distant landscape images
+were created for this project with OpenAI image generation. The in-game
+battlefield is rendered in real time using WebGL 2.
+
+Third-party components
+  three.js v0.180.0, MIT                         three.LICENSE.txt
+  ws v8.23.4, MIT (LAN server)                  ws.LICENSE.txt
+  Barlow Condensed, SIL OFL 1.1                 barlow-condensed.LICENSE.txt
+  Rajdhani, SIL OFL 1.1                         rajdhani.LICENSE.txt
+  Teko, SIL OFL 1.1                             teko.LICENSE.txt
+  Fonts supplied via Fontsource. Japanese text uses the device's system fonts.
+  Full license notices follow in the embedded offline build or are adjacent
+  to this file in the hosted version.
+
+Surface and sky textures from Poly Haven (CC0, resized/converted)
+  https://polyhaven.com/license
+  https://polyhaven.com/a/asphalt_02
+  https://polyhaven.com/a/concrete_wall_004
+  https://polyhaven.com/a/green_metal_rust
+  https://polyhaven.com/a/rough_concrete
+  https://polyhaven.com/a/concrete_debris
+  https://polyhaven.com/a/worn_corrugated_iron
+  https://polyhaven.com/a/snow_02
+  https://polyhaven.com/a/snow_04
+  https://polyhaven.com/a/rock_face_03
+  https://polyhaven.com/a/evening_road_01_puresky   (sky.jpg)
+
+Fictional organizations, locations, characters and equipment.
+本作に登場する組織・地名・人物・装備の設定はフィクションです。
