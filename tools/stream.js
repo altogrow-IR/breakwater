@@ -3,14 +3,6 @@
 // Limit each client independently so one slow tab cannot stall the battle.
 export const windowSize=6
 const deferredLimit=48
-// Reservation time is bounded even when assets or GPU compilation hang.
-// Only three genuine steps can extend it. An idle, unjoined socket gets
-// no extension, and repeated progress reports cannot hold a slot forever.
-export function stageLimit(stage,joinedAt,lastStage,next,now){
- const step=Number.isInteger(next)&&next>lastStage&&next<=3?next:0
- if(!step||now>=stage)return null
- return {step,until:Math.max(stage,Math.min(now+180000,joinedAt+300000))}
-}
 export function createStream(enabled){
  return {enabled,sent:0,seen:0,events:[],blockedSince:null}
 }

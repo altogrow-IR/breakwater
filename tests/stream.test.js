@@ -1,21 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {confirm,createStream,frameFor,windowSize,stageLimit} from '../tools/stream.js'
-
-test('a loading slot has bounded extension for new phases, never for repeated or expired claims',()=>{
- let due=150000
- const first=stageLimit(due,1000,0,1,1500)
- assert.deepEqual(first,{step:1,until:181500})
- due=first.until
- const second=stageLimit(due,1000,1,2,96000)
- assert.equal(second.until,276000)
- for(const step of [null,undefined,0,1,2,2.5,4,'3',Infinity])
-  assert.equal(stageLimit(second.until,1000,2,step,192000),null)
- assert.equal(stageLimit(second.until,1000,2,3,276000),null)
- const last=stageLimit(second.until,1000,2,3,258000)
- assert.deepEqual(last,{step:3,until:301000})
- assert.equal(stageLimit(last.until,1000,3,3,285000),null)
-})
+import {confirm,createStream,frameFor,windowSize} from '../tools/stream.js'
 
 function make(t,events=[]){
  return {t,events,units:[t],end:null}

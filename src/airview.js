@@ -47,6 +47,10 @@ export class FlightDeck{
   this.models=new Map
   for(const m of [...this.templates,...this.heavy]){m.visible=false;view.scene.add(m)}
  }
+ clear(){
+  for(const m of this.models.values())m.removeFromParent()
+  this.models.clear()
+ }
  draw(g){
   for(let u of g.units){
    const a=u.drone

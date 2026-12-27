@@ -1,7 +1,7 @@
 import {WebSocketServer,WebSocket} from 'ws'
 import {Battle} from '../src/sim.js'
 import {snapshot,wireInput,combine,held} from '../src/protocol.js'
-import {createStream,confirm,frameFor,stageLimit} from './stream.js'
+import {createStream,confirm,frameFor} from './stream.js'
 
 const slots=[0,12,4,16,8,20,11,23]
 export function attachLan(server){
@@ -14,9 +14,7 @@ export function attachLan(server){
  wss.on('connection',socket=>{
   let room,actor,rate=0,last=Date.now()
   if(wss.clients.size>40)return reject(socket,'接続上限です')
-  let due=last+150000
-  const expire=()=>{if(!actor?.ready)socket.close(1008,'Loading timeout')}
-  let deadline=setTimeout(expire,150000)
+  const deadline=setTimeout(()=>{if(!actor?.ready)socket.close(1008,'Loading timeout')},150000)
   socket.on('error',()=>socket.terminate())
   socket.on('close',code=>{
    clearTimeout(deadline)
@@ -53,24 +51,13 @@ export function attachLan(server){
     if(room.game.cfg.map!==data.map)return reject(socket,'同じ番号の部屋で別の戦場が選択されています')
     const id=slots.find(i=>!room.clients.has(i))
     if(id==null)return reject(socket,'部屋は満員です')
-    actor={id,socket,ack:0,seq:0,last:now,ready:false,joined:now,stage:0}
+    actor={id,socket,ack:0,seq:0,last:now,ready:false}
     room.clients.set(id,actor)
     room.game.setHuman(id,true,data.weapon,data.mod,data.sidearm)
     socket.send(JSON.stringify({welcome:true,id,state:snapshot(room.game)}))
     return
    }
    if(room.done)return
-   if(!actor.ready&&data.stage!==undefined){
-    const next=stageLimit(due,actor.joined,actor.stage,data.stage,now)
-    if(next){
-     actor.stage=next.step
-     due=next.until
-     clearTimeout(deadline)
-     deadline=setTimeout(expire,due-now)
-     if(process.env.REPORT)console.log('Loading',actor.id,actor.stage,now-actor.joined)
-    }
-    return
-   }
    if(data.ready===true){
     if(!actor.ready){
      actor.stream=createStream(data.flow===1)

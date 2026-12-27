@@ -6,21 +6,25 @@ const gold='#ffc161',base='#081721dd',white='#f1f7f4'
 export class Uplink{
  constructor(view,g){
   const b=new Batch,scene=view.scene
+  this.terminals=[]
   for(let i of [0,2]){
-   const {x,z,owner}=g.flags[i],tint=owner?0xee5c36:0x56ccef
-   const disk=new T.Mesh(new T.RingGeometry(deliveryRadius-.15,deliveryRadius,68),new T.MeshBasicMaterial({color:tint,side:T.DoubleSide,transparent:true,opacity:.85,depthWrite:false}))
+   const {x,z}=g.flags[i]
+   const lamp=new T.MeshBasicMaterial({vertexColors:true})
+   const disk=new T.Mesh(new T.RingGeometry(deliveryRadius-.15,deliveryRadius,68),new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,opacity:.85,depthWrite:false}))
+   this.terminals.push({i,lamp,disk})
    disk.rotation.x=-Math.PI/2
    disk.position.set(x,.06,z);scene.add(disk)
    b.cyl(ink,x,.41,z,.47,.79,10)
-   b.cyl(tint,x,.78,z,.491,.115,10,0,0,1,unlit)
+   b.cyl(0xffffff,x,.78,z,.491,.115,10,0,0,1,lamp)
    b.cyl(steel,x,.89,z,.47,.058,10)
    for(let j=0;j<10;j++){
     const a=j*Math.PI/5
-    b.box(tint,x+Math.sin(a)*.455,.48,z+Math.cos(a)*.455,.064,.33,.04,0,a,0,unlit)
-    b.box(tint,x+Math.sin(a)*4.97,.052,z+Math.cos(a)*4.97,.22,.027,.5,0,a,0,unlit)
+    b.box(0xffffff,x+Math.sin(a)*.455,.48,z+Math.cos(a)*.455,.064,.33,.04,0,a,0,lamp)
+    b.box(0xffffff,x+Math.sin(a)*4.97,.052,z+Math.cos(a)*4.97,.22,.027,.5,0,a,0,lamp)
    }
   }
   b.finish(scene,false)
+  this.assign(g)
   const d=new Batch
   d.round(ink,0,0,0,.62,.34,.66,.054)
   for(let i of [-1,1]){
@@ -37,6 +41,12 @@ export class Uplink{
   this.spot.material.opacity=.4
   this.field=new T.Mesh(new T.RingGeometry(.86,.902,38),new T.MeshBasicMaterial({color:amber,side:T.DoubleSide,transparent:true,opacity:.74,depthWrite:false}))
   this.field.rotation.x=-Math.PI/2;scene.add(this.field)
+ }
+ assign(g){
+  for(const {i,lamp,disk} of this.terminals){
+   lamp.color.set(g.flags[i].owner?0xee5c36:0x56ccef)
+   disk.material.color.copy(lamp.color)
+  }
  }
  draw(g){
   const c=g.core,t=g.time,p=g.units[c.player]

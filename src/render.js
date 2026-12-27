@@ -232,7 +232,32 @@ export class View{
   this.renderer.resetState()
   this.renderer.dispose()
  }
+ assignTeam(g){
+  const side=+(g.me.id>=12)
+  if(side===this.localTeam)return
+  // Always keep blue as the local side. Swap whole rigs, retaining their
+  // existing skeletons, material assignments and depth-only proxies.
+  const n=this.troops.length/2
+  this.troops=this.troops.slice(n).concat(this.troops.slice(0,n))
+  for(const rig of this.troops)resetStride(rig)
+  this.flightDeck?.clear()
+  this.uplink?.assign(g)
+  this.localTeam=side
+ }
+ async readyForLan(){
+  // Wait for the driver's first draw *before* claiming a seat. Compiling
+  // an entire scene can stall an older GPU even after render() returns.
+  const gl=this.renderer.getContext()
+  const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0)
+  if(!sync)return
+  try{
+   gl.flush()
+   while(!gl.isContextLost()&&gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED)
+    await new Promise(resolve=>requestAnimationFrame(resolve))
+  }finally{gl.deleteSync(sync)}
+ }
  reset(g){
+  this.assignTeam(g)
   this.performance.reset();this.resize();this.tracks?.reset();this.footprints?.reset()
   for(const o of this.particles)this.effects.release(o.m)
   this.particles.length=0

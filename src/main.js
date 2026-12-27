@@ -357,27 +357,26 @@ async function deploy(code='',range=false){
  try{
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
   disconnect()
-  loaded(.14,code?'部屋に接続中':'戦場を読み込み中')
+  loaded(.14,'戦場を読み込み中')
   mix.prepareMap(range)
   g=new Battle(range?{...cfg,range:true,weather:0}:cfg,Date.now()>>>0);hud.reset()
+  if(view&&(view.range!==g.range||view.coast!==g.coast||view.rush!==g.rush||view.snow!==g.snow||view.night!==g.night||view.loadout!==loadoutKey(cfg)||view.initialQuality!==cfg.quality)){view.dispose();view=null}
+  loaded(.26,'戦場を読み込み中')
+  if(!view){view=new View(canvas,cfg);await view.init(g,loaded)}else view.reset(g)
   if(code){
+   loaded(.94,'描画を確認中')
+   await view.readyForLan()
+   if(mode!=='loading')return
+   if(sceneLost)throw Error('WebGL context lost during preparation')
+   loaded(.96,'部屋に接続中')
    network=new Client(g,code,()=>{
     home();toast('サーバーとの接続が切れました')
    })
    await network.connect()
-   loaded(.23,'チームに参加しました',+(g.me.id>=12))
+   view.assignTeam(g)
+   loaded(.98,'チームに参加しました',+(g.me.id>=12))
    network.onend=()=>{if(mode!=='battle'&&mode!=='loading')result()}
   }
-  if(view&&(view.localTeam!==+(g.me.id>=12)||view.range!==g.range||view.coast!==g.coast||view.rush!==g.rush||view.snow!==g.snow||view.night!==g.night||view.loadout!==loadoutKey(cfg)||view.initialQuality!==cfg.quality)){view.dispose();view=null}
-  loaded(.26,'戦場を読み込み中')
-  network?.loading(.26)
-  if(!view){
-   view=new View(canvas,cfg)
-   await view.init(g,(value,stage)=>{
-    loaded(value,stage)
-    network?.loading(value)
-   })
-  }else view.reset(g)
   historyLog=g.range?null:new BattleLog(g)
   loaded(1,'準備完了')
   if(mode!=='loading')return
@@ -387,10 +386,10 @@ async function deploy(code='',range=false){
   mix.training=!!range;radio.start(g)
   resume()
  }catch(err){
-  view?.dispose();view=null
   if(network){
    home();page('lan');toast(err.message);return
   }
+  view?.dispose();view=null
   console.error(err);free();mode='error'
   modal(heading('OFFLINE','起動エラー')+'<p>3D描画を開始できませんでした。WebGL 2 とハードウェアアクセラレーションが有効か確認してください。</p><button id="exit" class="minor">戻る</button>')
  }

@@ -113,12 +113,6 @@ export class Client{
    }
   })
  }
- loading(progress){
-  const stage=progress>=.92?3:progress>=.7?2:progress>=.26?1:0
-  if(!stage||stage<=(this.stage||0)||this.closed||this.socket.readyState!==WebSocket.OPEN)return
-  this.socket.send(JSON.stringify({stage}))
-  this.stage=stage
- }
  ready(){this.socket.send('{"ready":true,"flow":1}')}
  send(k,dt,force=false){
   if(this.closed||this.socket.readyState!==WebSocket.OPEN)return
