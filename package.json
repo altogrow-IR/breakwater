@@ -14,6 +14,7 @@
     "start": "node tools/server.js",
     "lan": "node tools/server.js --lan",
     "standalone": "node tools/build.js --standalone",
+    "pages": "node tools/publish.js",
     "release": "node tools/release.js"
   },
   "license": "UNLICENSED",

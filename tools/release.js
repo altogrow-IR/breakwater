@@ -6,8 +6,13 @@ import path from 'node:path'
 import os from 'node:os'
 import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
+import {roles,factions} from './figures/studio.js'
 
 execFileSync(process.execPath,['tools/build.js','--standalone'],{stdio:'inherit'})
+for(const args of [['tools/figures/build.js','--plain'],['tools/figures/export.js']]){
+ execFileSync(process.execPath,args,{stdio:'inherit'})
+}
+execFileSync(process.execPath,['tests/models.js'],{stdio:'inherit'})
 const destination=path.resolve('release')
 fs.mkdirSync(destination,{recursive:true})
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'breakwater-pack-'))
@@ -47,13 +52,37 @@ try{
  launcher(dir,true);launcher(dir,false)
  fs.writeFileSync(path.join(dir,'START-HERE.txt'),'\uFEFF'+fs.readFileSync('tools/start.txt','utf8').replace(/\r?\n/g,'\r\n'))
  const lan=pack(dir)
+ const offline=folder('BREAKWATER-Solo',['BREAKWATER.html','README.md','docs'])
+ fs.writeFileSync(path.join(offline,'START-HERE.txt'),'\uFEFF'+
+  'すべてのファイルを展開し、BREAKWATER.html を Chrome または Edge で開きます。\r\n'+
+  '操作は docs/BREAKWATER-FieldGuide.pdf、画質設定は docs/GRAPHICS.md を参照してください。\r\n')
+ const solo=pack(offline)
+ const models=folder('BREAKWATER-Models',['README.md','docs'])
+ fs.cpSync('public/models',path.join(models,'compressed'),{recursive:true})
+ const assembled=factions.flatMap(team=>roles.map(kit=>team+'-'+kit))
+ for(const [name,entries] of [['assembled',assembled],['editable',['patrol','vanguard']]]){
+  fs.mkdirSync(path.join(models,name))
+  for(const key of entries){
+   const file=path.join(name,key+'.glb')
+   fs.copyFileSync(path.join(destination,file),path.join(models,file))
+  }
+ }
+ for(const name of fs.readdirSync('public').filter(n=>n.endsWith('.txt')))fs.copyFileSync('public/'+name,path.join(models,name))
+ fs.writeFileSync(path.join(models,'START-HERE.txt'),'\uFEFF'+
+  '3D編集ソフトで assembled/Tide-Assault.glb を開くと、装備した突撃兵が1体表示されます。\r\n'+
+  '6体の兵士に7種類ずつの動作を収録しました。各動作はアニメーション一覧で切り替えられます。\r\n'+
+  'editable には全パーツ、compressed にはゲーム用の圧縮版を収録しています。\r\n'+
+  '編集方法とゲーム内の見た目との違いは docs/GRAPHICS.md を参照してください。\r\n')
+ const figures=pack(models)
  const source=pack(folder('BREAKWATER-Source',['README.md','docs','art','package.json','package-lock.json','public','src','tools','tests']))
- const checks=['BREAKWATER.html',lan,source].map(file=>{
+ const checks=['BREAKWATER.html',solo,lan,figures,source].map(file=>{
   const data=fs.readFileSync(file)
   console.log(file,(data.length/1048576).toFixed(1)+' MiB')
-  return createHash('sha256').update(data).digest('hex')+'  '+file
+  return createHash('sha256').update(data).digest('hex')+'  '+path.basename(file)
  })
  fs.writeFileSync(path.join(destination,'SHA256SUMS.txt'),checks.join('\n')+'\n')
+ fs.copyFileSync('BREAKWATER.html',path.join(destination,'BREAKWATER.html'))
+ fs.copyFileSync('docs/VALIDATION.md',path.join(destination,'TEST-REPORT.md'))
 }finally{
  fs.rmSync(temp,{recursive:true,force:true})
 }

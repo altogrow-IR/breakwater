@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1419">
+<title>3Dモデルの比較 ｜ BREAKWATER 2.0</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23101820' rx='8'/%3E%3Cpath transform='translate(5 8) scale(.75)' fill='%23ff812c' d='M0 41 23 3h12L12 41zm17 0L40 3h12L29 41zm17 0 14-23 14 23H50l-2-4-2 4z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#edf6fb;--soft:#adc2cc;--edge:#91c0d33d;--ember:#ff853c;--foam:#71deec;--ink:#0d171d}
+body{margin:0;background:radial-gradient(ellipse at top left,#1b303a 0,#0e181f 62%,#0a1015 100%) fixed;color:var(--paper);font:15px/1.6 system-ui,"Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif}
+main{width:min(1180px,94vw,calc((100svh - 300px)*1.7778));min-width:min(94vw,810px);margin:auto;padding:0 0 28px}
+header,.tools,.brand,nav,footer,.pager,.labels,section{display:flex;align-items:center}
+header,footer,.tools,section{justify-content:space-between;gap:16px}
+header{height:68px;border-bottom:1px solid var(--edge)}
+.brand{font:italic 900 20px/1 Arial,sans-serif;letter-spacing:-.75px;gap:10px}
+.brand svg{width:34px;fill:var(--ember)}
+a,button{color:inherit;text-decoration:none;touch-action:manipulation}
+a{display:inline-flex;gap:9px;align-items:center;line-height:1.35;font-size:13px;font-weight:700}
+a:hover{text-decoration:underline;text-underline-offset:5px}
+header a span{font-size:20px;color:var(--ember)}
+button{font:inherit;font-weight:650;cursor:pointer;border:1px solid var(--edge);background:#15252e;border-radius:3px;min-height:40px}
+button:hover{background:#294350}
+button:focus-visible,a:focus-visible{outline:3px solid var(--foam);outline-offset:3px}
+section{margin:17px 0 14px}
+h1{font-size:clamp(20px,2.15vw,30px);line-height:1.4;letter-spacing:.04em;margin:0}
+small,.index,.labels{font:700 12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.12em}
+small{color:var(--foam);display:block;margin-bottom:3px}
+.pager{gap:8px}
+.index{white-space:nowrap;color:var(--soft);margin-right:6px}
+.index b{color:#fff;font-size:18px}
+.pager button{width:44px;font-size:22px}
+nav{gap:5px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-bottom:10px}
+nav button{font-size:14px;letter-spacing:.045em;color:#c4d7df}
+button[aria-pressed=true]{background:#e9f0f2;color:#0d1e27;border-color:#fff}
+nav button[aria-pressed=true]{background:var(--ember);border-color:var(--ember);color:#23160e}
+figure{position:relative;margin:0;isolation:isolate;overflow:hidden;aspect-ratio:16/9;background:#070d12;border-radius:4px;box-shadow:0 15px 36px #03101670;--at:50%}
+figure img{inset:0;width:100%;height:100%;position:absolute;pointer-events:none;user-select:none}
+#before{clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+#rail{position:absolute;left:var(--at);inset-block:0;transform:translateX(-50%);width:2px;background:#fff;pointer-events:none;box-shadow:0 0 8px 1px #020d1790}
+#rail i{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:46px;height:46px;background:#f5fbff;border:1px solid white;box-shadow:0 3px 12px #0a151d88;border-radius:50%;color:#0a202c}
+#rail svg{width:26px;fill:currentColor}
+figure input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:3px solid var(--foam);outline-offset:3px}
+#labels{position:absolute;display:flex;justify-content:space-between;inset:12px 12px auto;pointer-events:none}
+.labels{background:#081217e8;color:#fff;border-left:3px solid var(--soft);padding:6px 12px;letter-spacing:.06em}
+.labels:last-child{border-color:var(--ember)}
+#status{position:absolute;inset:0;place-items:center;background:#0d1b22ca;font-weight:700;letter-spacing:.1em}
+#status:not([hidden]){display:grid}
+#rail[hidden],.labels[hidden]{display:none}
+.tools{margin:14px 0 8px;flex-wrap:wrap}
+.tools div{display:flex;gap:4px;flex:none}
+.tools button{font-size:13px;padding:0 18px}
+.hint{font-size:13px;color:var(--soft);margin:0}
+#note{font-size:15px;letter-spacing:.025em;margin:12px 0 20px;line-height:1.8}
+footer{padding-top:14px;border-top:1px solid var(--edge);color:var(--soft);font-size:12px}
+footer a{color:var(--foam);white-space:nowrap;flex:none}
+.sr{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
+@media(max-width:680px){
+ main{width:94vw}
+ header{height:54px}
+ .brand{font-size:16px;gap:6px}
+ .brand svg{width:26px}
+ header a{font-size:12px;gap:4px}
+ section{margin:14px 0 12px;gap:4px}
+ .index{font-size:10px;margin:0}
+ .index b{font-size:14px}
+ .pager{gap:4px}
+ .pager button{width:36px;min-height:38px}
+ nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ nav button{font-size:13px;padding:0}
+ nav button:last-child{grid-column:span 2}
+ .labels{font-size:11px;padding:4px 7px}
+ #labels{inset:8px 8px auto}
+ #rail i{width:38px;height:38px}
+ .tools{gap:9px;margin-top:10px}
+ .tools div{flex:1}
+ .tools button{flex:1;padding:0 8px;white-space:nowrap}
+ .hint{flex:1 0 100%;font-size:12px}
+ footer{flex-wrap:wrap;gap:12px}
+ #note{font-size:14px;margin-bottom:12px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ main{width:94vw;min-width:0}
+ header{height:41px}
+ section{margin:6px 0}
+ section small{display:none}
+ nav button{min-height:32px}
+ figure{max-height:82svh;width:auto;margin:auto}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand"><svg viewBox="0 0 65 44" aria-hidden="true"><path d="M0 41 23 3h12L12 41zm17 0L40 3h12L29 41zm17 0 14-23 14 23H50l-2-4-2 4z"/></svg>BREAKWATER</div>
+ <a href="https://altogrow-ir.github.io/breakwater/">ゲームを開く <span aria-hidden="true">↗</span></a>
+</header>
+<section>
+ <div><small>FIELD NOTES　 /　 02</small><h1 id="headline">3Dモデルの比較</h1></div>
+ <div class="pager">
+  <div class="index"><b id="count">01</b> / 07</div>
+  <button id="prev" aria-label="前の場面">←</button>
+  <button id="next" aria-label="次の場面">→</button>
+ </div>
+</section>
+<nav id="scenes" aria-label="比較する場面"></nav>
+<figure id="field" aria-labelledby="headline">
+ <img id="after" alt="新版のゲーム画面">
+ <img id="before" alt="旧版のゲーム画面">
+ <div id="rail"><i><svg viewBox="0 0 32 24" aria-hidden="true"><path d="m2 12 9-8v16zm28 0-9-8v16z"/></svg></i></div>
+ <div id="labels"><span class="labels" id="old">旧版　1.0</span><span class="labels" id="current">新版　2.0</span></div>
+ <input type="range" id="wipe" min="0" max="100" step="1" value="50" aria-label="旧版を表示する割合" aria-describedby="drag">
+ <div id="status" role="status">画像を読み込んでいます</div>
+</figure>
+<div class="tools">
+ <div role="group" aria-label="表示方法"><button id="one">旧版のみ</button><button id="split">左右で比較</button><button id="two">新版のみ</button></div>
+ <p class="hint" id="drag">画像を左右にドラッグ。スライダーを選んで ← → キーでも調節できます。</p>
+</div>
+<p id="note" aria-live="polite"></p>
+<footer>
+ <span>両バージョンとも高画質設定で撮影。カメラ位置、画角、天候をそろえた実際のゲーム画面です。<br>撮影用に操作表示を隠し、兵士の配置とゲーム内時刻を固定しています。</span>
+ <a href="https://github.com/altogrow-IR/breakwater/blob/main/docs/GRAPHICS.md">画質とモデルの解説 ↗</a>
+</footer>
+<noscript>比較にはJavaScriptを有効にしてください。</noscript>
+</main>
+<script>
+const shots=[
+ ['detail','顔と装備','兵士の装備',0,'ヘルメットの側面、ゴーグルの反射、無線機の配線、腕章に注目してください。生地の織り目と迷彩を重ね、素材ごとに光の反射を変えています。'],
+ ['squad','全身','両陣営の兵士',0,'銃を構える指先から、弾倉のポーチ、膝当て、靴先までが骨格に沿って動きます。腕の識別色で敵と味方を区別できます。'],
+ ['load','リロード','弾倉の交換',0,'左手が銃の前方からマガジンへ移り、交換後に前へ戻ります。ゲームの「装備」から「兵士を表示」を選ぶと、動きを止めて別の角度からも確認できます。'],
+ ['yard','霧島港','霧島港の荷役設備',0,'クレーンの構造、鋼板の継ぎ目、吊り具を追加しました。朝日が照らす舗装面に、アスファルトの凹凸と濡れ具合の違いが現れます。'],
+ ['fir','白峰','白峰の岩壁と針葉樹',1,'岩石の割れ目を立体の面で組み、稜線の氷と積雪を描き分けました。奥の針葉樹と、その手前の雪面に落ちる影も見比べられます。'],
+ ['alley','星川','星川駅前の路地',2,'外壁に室外機と窓枠、シャッターの細い溝を追加しました。夜の路面には看板や窓の明かりが映り込みます。'],
+ ['sea','汐見海峡','汐見海峡の岩礁',3,'波が島の輪郭に沿って崩れます。海岸の岩場、切り立った崖から灯台までの植生、水平線に重なる大気の色を調整しました。']
+]
+const get=id=>document.getElementById(id),wipe=get('wipe'),field=get('field')
+let index=-1,serial=0
+function change(value){
+ wipe.value=value
+ const split=value>0&&value<100
+ wipe.setAttribute('aria-valuetext','旧版 '+value+'%、新版 '+(100-value)+'%')
+ field.style.setProperty('--at',value+'%')
+ get('rail').hidden=!split
+ get('old').hidden=value<22
+ get('current').hidden=value>78
+ for(const [id,on] of [['one',value===100],['two',value===0],['split',split]])
+  get(id).setAttribute('aria-pressed',String(on))
+}
+wipe.oninput=()=>change(Number(wipe.value))
+get('one').onclick=()=>change(100)
+get('two').onclick=()=>change(0)
+get('split').onclick=()=>change(50)
+get('prev').onclick=()=>go(index-1)
+get('next').onclick=()=>go(index+1)
+function go(n){
+ const id=shots[(n+shots.length)%shots.length][0]
+ if(location.hash!=='#'+id)location.hash=id
+}
+const tabs=shots.map(([,label],n)=>{
+ const button=document.createElement('button')
+ button.textContent=label
+ button.onclick=()=>go(n)
+ get('scenes').append(button)
+ return button
+})
+async function show(){
+ const n=Math.max(0,shots.findIndex(s=>'#'+s[0]===location.hash))
+ if(n===index)return
+ index=n
+ const key=++serial
+ const [name,,title,map,text]=shots[n]
+ const file='q2m'+map+'-'+name+'.jpg'
+ get('headline').textContent=title
+ get('count').textContent=String(n+1).padStart(2,'0')
+ get('note').textContent=text
+ tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===n)))
+ const msg=get('status')
+ msg.textContent='画像を読み込んでいます'
+ msg.hidden=false
+ try{
+  const pair=await Promise.all(['old/','new/'].map(async path=>{
+   const img=new Image()
+   img.src=path+file
+   await img.decode()
+   return img
+  }))
+  if(key!==serial)return
+  for(const [i,id] of ['before','after'].entries()){
+   get(id).src=pair[i].src
+   get(id).alt=title+'（'+(i?'新版':'旧版')+'）'
+  }
+  await Promise.all([get('before').decode(),get('after').decode()])
+  if(key===serial)msg.hidden=true
+ }catch{
+  if(key===serial)msg.textContent='画像の読み込みに失敗しました。ページを再読み込みしてください。'
+ }
+}
+addEventListener('hashchange',show)
+change(50)
+show()
+</script>
+</body>
+</html>
