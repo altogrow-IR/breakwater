@@ -47,7 +47,7 @@ try{
  launcher(dir,true);launcher(dir,false)
  fs.writeFileSync(path.join(dir,'START-HERE.txt'),'\uFEFF'+fs.readFileSync('tools/start.txt','utf8').replace(/\r?\n/g,'\r\n'))
  const lan=pack(dir)
- const source=pack(folder('BREAKWATER-Source',['README.md','docs','package.json','package-lock.json','public','src','tools','tests']))
+ const source=pack(folder('BREAKWATER-Source',['README.md','docs','art','package.json','package-lock.json','public','src','tools','tests']))
  const checks=['BREAKWATER.html',lan,source].map(file=>{
   const data=fs.readFileSync(file)
   console.log(file,(data.length/1048576).toFixed(1)+' MiB')

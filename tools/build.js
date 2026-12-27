@@ -12,12 +12,12 @@ fs.writeFileSync(out+'/index.html',html.replace('<!--js-->','<script src="app.js
 if(process.argv.includes('--standalone')){
  const assets={}
  for(const file of fs.readdirSync('public',{recursive:true})){
-  let mime={'.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream'}[path.extname(file)]
+  let mime={'.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.bin':'application/octet-stream'}[path.extname(file)]
   if(mime)assets[file.replaceAll('\\','/')] = 'data:'+mime+';base64,'+fs.readFileSync('public/'+file).toString('base64')
  }
  // Custom-property values containing multi-megabyte base64 URLs exceed
  // CSS parser limits on some browsers. Use short, document-local blob URLs.
- const images={'key.png':'port','whiteout.png':'ridge','blackrain.png':'city','sunbreak.png':'coast'}
+ const images={'key.webp':'port','whiteout.webp':'ridge','blackrain.webp':'city','sunbreak.webp':'coast'}
  html=html.replace(/url\(([-\w.]+)\)/g,(_,s)=>images[s]?'none':'url('+(assets[s]||s)+')')
  for(const k of Object.keys(assets))if(k.endsWith('.woff2'))delete assets[k]
  function mount(assets,images){

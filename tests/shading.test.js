@@ -9,6 +9,27 @@ import {surfaces} from '../src/surfaces.js'
 import {finishMaterial} from '../src/material.js'
 import {readFileSync,statSync} from 'node:fs'
 
+test('the hosted backgrounds retain the dimensions and transparency of the art masters',()=>{
+ let total=0,master=0
+ const sheet=readFileSync('src/style.css','utf8')
+ const offline=readFileSync('tools/build.js','utf8')
+ for(const name of ['key','blackrain','sunbreak','whiteout','peaks','strait','canopy']){
+  const src=readFileSync('art/masters/'+name+'.png')
+  const dst=readFileSync('public/'+name+'.webp')
+  assert.equal(dst.toString('ascii',8,12),'WEBP')
+  const field=dst.toString('ascii',12,16)
+  const info=field==='VP8X'?[dst.readUIntLE(24,3)+1,dst.readUIntLE(27,3)+1]:[dst.readUInt16LE(26),dst.readUInt16LE(28)]
+  assert.deepEqual(info,[src.readUInt32BE(16),src.readUInt32BE(20)])
+  if(name==='canopy')assert.ok(field==='VP8X'&&(dst[20]&16))
+  if(['key','blackrain','sunbreak','whiteout'].includes(name)){
+   assert.ok(sheet.includes('url('+name+'.webp)'))
+   assert.ok(offline.includes("'"+name+".webp'"))
+  }
+  total+=dst.length;master+=src.length
+ }
+ assert.ok(total<master*.22)
+})
+
 test('high and ultra load only their own detail maps and expose valid display settings',()=>{
  for(const q of [0,1,2,3]){
   const cfg=preferences(false,{quality:q})

@@ -29,11 +29,12 @@ export function surfaceList(winter,coast,night,range,quality){
  if(winter)Object.assign(list,{snow:'snow_02',needles:'forest/needles',trees:'forest/crown'})
  const entries=[]
  for(const [name,asset] of Object.entries(list)){
-  const png=['peaks','strait','canopy'].includes(asset)||asset.startsWith('forest/')
-  const url=asset+(png?'.png':'.jpg')
+  const backdrop=['peaks','strait','canopy'].includes(asset)
+  const png=asset.startsWith('forest/')
+  const url=asset+(backdrop?'.webp':png?'.png':'.jpg')
   const extra=quality>=2&&['snow_02','rock_face_03','asphalt_02','concrete_wall_004','worn_corrugated_iron','green_metal_rust'].includes(asset)
   const twoK=extra&&['asphalt_02','snow_02','rock_face_03'].includes(asset)
-  entries.push({name,url:twoK?'surfaces/'+asset+'_ao.jpg':url,fallback:twoK?url:null,repeat:!png||name==='sky'})
+  entries.push({name,url:twoK?'surfaces/'+asset+'_ao.jpg':url,fallback:twoK?url:null,repeat:!png&&!backdrop||name==='sky'})
   if(extra)entries.push({name:name+'NR',url:'surfaces/'+asset+'_nr.jpg',linear:true,repeat:true})
  }
  return entries

@@ -9,6 +9,13 @@ and spatialized. The four menu illustrations and distant landscape images
 were created for this project with OpenAI image generation. The in-game
 battlefield is rendered in real time using WebGL 2.
 
+Original 3D assets for version 2 include the skinned infantry, their
+clothing, equipment, insignia and animations, vehicles, building kits,
+destruction meshes, shorelines, conifers and fractured rock. The soldiers
+are generated from the sources in tools/figures. The lighting probes are
+baked from the game's four scenes. The additional surface maps use the
+CC0 sources below, listed in full in tools/landscape/textures.tsv.
+
 Third-party components
   three.js v0.180.0, MIT                         three.LICENSE.txt
   meshoptimizer 0.22, MIT                       meshoptimizer.LICENSE.txt

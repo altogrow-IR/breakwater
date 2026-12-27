@@ -1,4 +1,4 @@
-:root{--port:url(key.png);--ridge:url(whiteout.png);--art:var(--port)}
+:root{--port:url(key.webp);--ridge:url(whiteout.webp);--art:var(--port)}
 #menu.winter{--art:var(--ridge)}
 #maps .choice{height:8.5em;align-items:flex-end;background-position:center 43%;background-size:cover}
 #maps .choice:first-of-type{background-image:linear-gradient(90deg,#060e16d9,#06111633),var(--port)}
@@ -81,7 +81,7 @@ h2{font-size:clamp(46px,7vw,118px);margin:.19em 0}
 .choice b small{font:600 .53em "Noto Sans CJK JP",sans-serif}.panel .row select{padding:.12em .58em}.panel .back{margin-bottom:.3em}
 #lan p{margin:.8em 0 1.4em}#roomCode{border:1px solid #fff5;background:#1b2731;width:7em;font:24px Raj;padding:.32em .7em;letter-spacing:.24em;user-select:text}#join{margin-top:1.2em}
 
-:root{--city:url(blackrain.png)}
+:root{--city:url(blackrain.webp)}
 #menu.night{--art:var(--city)}
 #maps .choice{height:clamp(62px,15.3vh,145px)}
 #maps .choice:nth-of-type(3){background-image:linear-gradient(90deg,#060e16d9,#06111633),var(--city)}
@@ -316,7 +316,7 @@ html.gamepad .cta kbd:not(:empty)::after{content:'A';font:600 15px Raj;border:1p
 }
 @media(max-width:360px){#loadout .choice{gap:.6em}#loadout .choice svg{width:3.1em} .metrics{gap:.5em .7em}}
 
-:root{--coast:url(sunbreak.png)}
+:root{--coast:url(sunbreak.webp)}
 #menu.coast{--art:var(--coast)}
 #maps{width:min(51em,85vw)}
 .maps-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7em}

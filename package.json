@@ -1,12 +1,13 @@
 {
   "name": "breakwater",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "BREAKWATER • Japanese-language WebGL 2 combined-arms FPS",
   "scripts": {
     "test": "node --test --test-isolation=none tests/*.test.js",
     "build": "node tools/build.js",
     "figures": "node tools/figures/build.js",
     "forest": "node tools/landscape/build.js",
+    "art": "node tools/landscape/art.js",
     "surfaces": "node tools/landscape/surfaces.js",
     "probes": "node tools/landscape/probes.js",
     "start": "node tools/server.js",
