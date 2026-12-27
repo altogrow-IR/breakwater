@@ -95,6 +95,10 @@ export class Client{
     const g=this.g
     const wasAlive=g.me.hp>0,wasDrone=!!g.me.drone
     applySnapshot(g,msg,this.id)
+    // Acknowledge on receipt, independent of rendering, focus and input.
+    // Old servers do not send frame numbers and need no acknowledgment.
+    if(msg.frame&&msg.frame%2===0&&socket.readyState===WebSocket.OPEN)
+     socket.send(JSON.stringify({seen:msg.frame}))
     if(wasAlive&&g.me.hp>0&&wasDrone===!!g.me.drone)for(const k of this.buffer?[...this.pending,this.buffer]:this.pending){
      const pov=g.me.drone||g.me
      pov.yaw+=k.lookX;pov.pitch=clamp(pov.pitch-k.lookY,g.me.drone?-1.53:g.me.car?-.48:-1.46,g.me.drone?.54:g.me.car?.76:1.46)
@@ -109,7 +113,7 @@ export class Client{
    }
   })
  }
- ready(){this.socket.send('{"ready":true}')}
+ ready(){this.socket.send('{"ready":true,"flow":1}')}
  send(k,dt,force=false){
   if(this.closed||this.socket.readyState!==WebSocket.OPEN)return
   const u=this.g.me

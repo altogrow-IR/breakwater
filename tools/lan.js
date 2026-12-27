@@ -1,6 +1,7 @@
 import {WebSocketServer,WebSocket} from 'ws'
 import {Battle} from '../src/sim.js'
 import {snapshot,wireInput,combine,held} from '../src/protocol.js'
+import {createStream,confirm,frameFor} from './stream.js'
 
 const slots=[0,12,4,16,8,20,11,23]
 export function attachLan(server){
@@ -15,9 +16,10 @@ export function attachLan(server){
   if(wss.clients.size>40)return reject(socket,'接続上限です')
   const deadline=setTimeout(()=>{if(!actor?.ready)socket.close(1008)},150000)
   socket.on('error',()=>socket.terminate())
-  socket.on('close',()=>{
+  socket.on('close',code=>{
    clearTimeout(deadline)
    if(!actor)return
+   if(process.env.REPORT)console.log('Left',actor.id,'code',code,'queue',socket.bufferedAmount)
    room.clients.delete(actor.id);room.input.delete(actor.id)
    if(room.clients.size===0){if(rooms.get(room.code)===room)rooms.delete(room.code)}
    else if(!room.done)room.game.setHuman(actor.id,false)
@@ -58,13 +60,16 @@ export function attachLan(server){
    if(room.done)return
    if(data.ready===true){
     if(!actor.ready){
+     actor.stream=createStream(data.flow===1)
      if(process.env.REPORT)console.log("Ready",actor.id);actor.ready=true;room.game.spawn(room.game.units[actor.id])
      room.input.set(actor.id,wireInput({}))
      clearTimeout(deadline)
     }
     return
    }
-   if(!actor.ready||!Number.isSafeInteger(data.seq)||actor.seq>=data.seq)return
+   if(!actor.ready)return
+   if(data.seen!==undefined)confirm(actor.stream,data.seen)
+   if(!Number.isSafeInteger(data.seq)||actor.seq>=data.seq)return
    actor.last=now;actor.seq=data.seq
    room.input.set(actor.id,combine(room.input.get(actor.id),wireInput(data)))
   })
@@ -93,8 +98,10 @@ export function attachLan(server){
     if(process.env.REPORT&&room.steps%900===0)console.log("Time",g.time,room.clients.size)
     for(const a of room.clients.values()){
      if(a.socket.readyState!==WebSocket.OPEN||(!a.ready&&g.winner===null))continue
-     if(a.socket.bufferedAmount>1024*1024){a.socket.close(1013);continue}
-     a.socket.send(JSON.stringify({...data,ack:a.ack}))
+     const stream=a.stream??=createStream(false)
+     const frame=frameFor(stream,data,a.ack,a.socket.bufferedAmount,now)
+     if(frame)a.socket.send(JSON.stringify(frame))
+     else if(now-stream.blockedSince>30000)a.socket.close(1013,'No snapshot progress')
     }
     g.events.length=0
     if(g.winner!==null){
