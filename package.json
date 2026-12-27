@@ -1,0 +1,25 @@
+{
+  "name": "breakwater",
+  "version": "1.0.0",
+  "description": "BREAKWATER • Japanese-language WebGL 2 combined-arms FPS",
+  "scripts": {
+    "test": "node --test --test-isolation=none tests/*.test.js",
+    "build": "node tools/build.js",
+    "start": "node tools/server.js",
+    "lan": "node tools/server.js --lan",
+    "standalone": "node tools/build.js --standalone",
+    "release": "node tools/release.js"
+  },
+  "license": "UNLICENSED",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^6.0.0",
+    "@fontsource/rajdhani": "^6.0.0",
+    "@fontsource/teko": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1",
+    "three": "^0.180.0",
+    "ws": "^8.23.4"
+  },
+  "private": true
+}

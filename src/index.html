@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101619">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 72 72'%3E%3Crect width='72' height='72' rx='11' fill='%2309131d'/%3E%3Cpath transform='translate(5 13)' fill='%23ff742d' d='M0 41 23 3h12L12 41zm17 0L40 3h12L29 41zm17 0 14-23 14 23H50l-2-4-2 4z'/%3E%3C/svg%3E"><title>BREAKWATER | ブレイクウォーター</title><style>/*style*/</style></head>
+<body>
+<svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg">
+<symbol id="logo" viewBox="0 0 62 44"><path fill="currentColor" stroke="none" d="M0 41 23 3h12L12 41zm17 0L40 3h12L29 41zm17 0 14-23 14 23H50l-2-4-2 4z"/></symbol>
+<symbol id="award" viewBox="0 0 24 24"><path d="M6 3h12v5a6 6 0 0 1-12 0zM6 5H2v2a5 5 0 0 0 5 5M18 5h4v2a5 5 0 0 1-5 5M12 14v6M7 21h10"/></symbol>
+<symbol id="audio" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9H3zm13-1q4 4 0 8m3-11q7 7 0 14"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9v6h4l6 5V4L7 9H3zm13 0 6 6m0-6-6 6"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+<symbol id="gear" viewBox="0 0 24 24"><path d="m10 2-.7 2.6-2 .9L5 4.3 2.5 8l1.9 2v4l-1.9 2L5 19.7l2.3-1.2 2 .9.7 2.6h4l.7-2.6 2-.9 2.3 1.2 2.5-3.7-1.9-2v-4l1.9-2L19 4.3l-2.3 1.2-2-.9L14 2Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+<symbol id="flag" viewBox="0 0 24 24"><path d="M4 22V3m0 1c6-5 10 4 16-1v11c-6 5-10-4-16 1" /></symbol>
+<symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 7 0 0 1 14 0M15 4a4 4 0 0 1 0 8m6 8q0-6-5-7"/></symbol>
+<symbol id="map" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></symbol>
+<symbol id="go" viewBox="0 0 24 24"><path stroke-width="3" d="m4 4 7 8-7 8m9-16 7 8-7 8"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m4 4 16 16M20 4 4 20"/></symbol>
+<symbol id="aim" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 0v8m0 8v8M0 12h8m8 0h8"/></symbol>
+</svg>
+<main id="menu">
+<canvas id="sparks"></canvas>
+<header><svg class="brand" viewBox="0 0 62 44"><use href="#logo"/></svg>
+<nav><button data-page="home" class="active">プレイ</button><button data-page="maps">戦場</button><button data-page="rules">ルール</button><button data-page="loadout">装備</button><button data-page="lan" id="lanLink" hidden>LAN</button><button data-page="how">操作方法</button></nav>
+<aside><button data-page="records" aria-label="戦績" title="戦績"><svg><use href="#award"/></svg></button><button id="volume" title="音声の切替" aria-label="音声の切替"><svg><use href="#audio"/></svg></button><button id="fullscreen" title="全画面" aria-label="全画面"><svg><use href="#full"/></svg></button><button data-page="settings" title="設定" aria-label="設定"><svg><use href="#gear"/></svg></button></aside></header>
+<section id="home" class="page">
+<div class="kicker"><i></i> OPERATION <span> / </span> <b id="op">01</b></div>
+<h1 id="mission">BREAKWATER</h1>
+<div class="meta"><span><svg><use href="#flag"/></svg><b id="matchName">コンクエスト</b></span><span><svg><use href="#map"/></svg><b id="location">霧島港</b></span><span><svg><use href="#people"/></svg>12 VS 12</span></div>
+<p id="brief">港湾地区の3つの拠点を制圧し、敵の戦力を削れ。</p>
+<button class="cta" id="deploy"><svg><use href="#go"/></svg><strong>出撃する</strong><kbd>ENTER ↵</kbd></button>
+<button id="practice" class="trainer"><svg><use href="#aim"/></svg><span>射撃訓練</span></button>
+</section>
+<section class="page panel" id="records" hidden></section>
+<section class="page panel" id="rules" hidden></section>
+<section class="page panel" id="lan" hidden></section>
+<section class="page panel" id="maps" hidden></section>
+<section class="page panel" id="loadout" hidden></section>
+<section class="page panel" id="how" hidden></section>
+<section class="page panel" id="settings" hidden></section>
+<footer><div id="modeLabel"><b></b> シングルプレイ <em>/</em> AI 対戦</div><div id="coords">31° 42′ N &nbsp; 130° 45′ E <em>//</em> <span>17:40 JST</span></div></footer>
+</main>
+<div id="game" hidden><canvas id="world"></canvas><canvas id="hud"></canvas><div id="touch"></div></div>
+<div id="overlay" hidden></div><div id="toast" hidden></div>
+<!--js--></body></html>
