@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1419">
+<title>ダウンロード ｜ BREAKWATER 2.0.0</title>
+<meta name="description" content="BREAKWATER 2.0のオフライン版、LAN対戦版、動作付き兵士6体の3Dデータとソースコードを入手できます。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%23101820' rx='8'/%3E%3Cpath transform='translate(5 8) scale(.75)' fill='%23ff812c' d='M0 41 23 3h12L12 41zm17 0L40 3h12L29 41zm17 0 14-23 14 23H50l-2-4-2 4z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Barlow;src:url('../../barlow-condensed.woff2') format('woff2');font-style:normal;font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--paper:#f2f7fa;--soft:#b5ccd5;--edge:#59869b65;--ember:#ff883f;--foam:#79e3ef;--ink:#0d171d}
+body{margin:0;background:radial-gradient(ellipse at top left,#1b313c 0,#0e181f 62%,#0a1015 100%) fixed;color:var(--paper);font:15px/1.6 system-ui,"Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif}
+main{width:min(94vw,1050px);margin:auto;padding-bottom:24px}
+header,.brand,footer,nav,.action,li,.solo{display:flex;align-items:center}
+header,footer,li,.solo{justify-content:space-between;gap:22px}
+header{height:68px;border-bottom:1px solid var(--edge)}
+.brand{font:italic 900 20px/1 Arial,sans-serif;letter-spacing:-.75px;gap:10px}
+.brand svg{width:34px;fill:var(--ember)}
+nav{gap:24px}
+a{color:inherit;text-decoration:none;touch-action:manipulation;font-weight:700;font-size:14px}
+a:hover{color:var(--ember);text-decoration:underline;text-underline-offset:5px}
+a:focus-visible{outline:3px solid var(--foam);outline-offset:4px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(27px,3vw,36px);letter-spacing:.02em;line-height:1.4}
+h2{font-size:20px;line-height:1.5;margin-bottom:6px}
+p{color:var(--soft);line-height:1.75}
+i{font-style:normal;color:var(--ember)}
+small,.tag{font:700 16px/1.2 Barlow,Arial,sans-serif;letter-spacing:.12em;color:var(--foam)}
+small{display:block;color:var(--ember);margin:24px 0 6px}
+.solo{position:relative;isolation:isolate;background-color:#122932;border:1px solid #698ea5ac;padding:30px 32px;border-radius:5px;min-height:236px;margin:20px 0 8px;overflow:hidden}
+.solo::before,.solo::after{position:absolute;content:"";inset:0;z-index:-1}
+.solo::before{background:url('../../compare/new/q2m0-squad.jpg') center 44%/cover no-repeat;width:70%;left:auto}
+.solo::after{background:linear-gradient(90deg,#0e1922 0%,#0e1922f8 30%,#0e1922e8 38%,#0c18218c 51%,#0c18210a 67%)}
+.solo div{max-width:47%}
+.solo p{margin-bottom:16px;max-width:28em;color:#dfecf2}
+.solo h2{font-size:23px}
+.solo .action{background:var(--ember);color:var(--ink);border-color:transparent;max-width:240px}
+.solo .action:hover{background:#ffa668}
+.action{flex-shrink:0;gap:6px;justify-content:center;min-width:203px;min-height:47px;border:1px solid #80afc79f;border-radius:3px;color:var(--paper);background:#24404f63;font-variant-numeric:tabular-nums}
+.action svg{width:17px;height:17px;margin-right:6px;stroke:currentColor;stroke-width:2;fill:none}
+.action:hover{background:#28424f;text-decoration:none;border-color:#adccdd}
+.action:active{transform:translateY(1px)}
+ul{padding:0;margin:0;list-style:none}
+li{border-bottom:1px solid var(--edge);padding:22px 10px}
+li .tag{min-width:52px;align-self:flex-start;padding-top:7px}
+li div{flex:1}
+li p{font-size:14px}
+footer{padding:22px 0;flex-wrap:wrap;color:var(--soft)}
+footer a{font-size:13px;color:var(--foam)}
+code{font:14px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+#note{font-size:13px;margin:16px 5px}
+@media(max-width:760px){
+ main{width:92vw}
+ header{height:60px;gap:4px}
+ .brand{font-size:17px;gap:6px}
+ .brand svg{width:27px}
+ header a{font-size:13px}
+ nav{gap:10px}
+ nav .compare{display:none}
+ .solo{padding:18px 18px 20px}
+ .solo::before{width:85%;background-position:center center}
+ .solo::after{background:linear-gradient(90deg,#0c1821f7 0%,#0c1821e8 36%,#0c18218c 73%,#0c18211e 100%)}
+ .solo div{max-width:68%}
+ .solo p{font-size:14px}
+ li{padding-inline:2px;gap:15px}
+ li .tag{display:none}
+ .action{min-width:175px}
+ footer{gap:14px}
+}
+@media(max-width:560px){
+ li{align-items:stretch;flex-direction:column}
+ h2,.solo h2{font-size:18px}
+ li p{line-height:1.65}
+ .solo{padding-top:134px}
+ .solo::before{width:100%;height:194px;background-position:center 46%}
+ .solo::after{background:linear-gradient(0deg,#0c1821 0%,#0c1821 45%,#0c1821d4 58%,transparent 78%)}
+ .solo div{max-width:100%;width:100%}
+ .solo .action{max-width:100%}
+ small{margin-top:18px;font-size:14px}
+ footer{align-items:flex-start;justify-content:flex-start}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><symbol id="down" viewBox="0 0 24 24"><path d="M12 3v13m-6-6 6 6 6-6M4 16v5h16v-5"/></symbol></svg>
+<main>
+<header>
+ <a href="../../" class="brand"><svg viewBox="0 0 65 44" aria-hidden="true"><path d="M0 41 23 3h12L12 41zm17 0L40 3h12L29 41zm17 0 14-23 14 23H50l-2-4-2 4z"/></svg>BREAKWATER</a>
+ <nav><a class="compare" href="../../compare/">旧版と比較</a><a href="../../">ゲームを開く <i aria-hidden="true">↗</i></a></nav>
+</header>
+<small>DOWNLOADS　 /　 VERSION 2.0.0</small>
+<h1>ダウンロード</h1>
+<section class="solo">
+ <div><h2>オフラインで遊ぶ</h2><p>1人用のゲームと日本語の操作ガイドです。展開後に <code>BREAKWATER.html</code> をPCのChromeかEdgeで開いてください。</p>
+ <a class="action" download href="BREAKWATER-Solo.zip" aria-label="1人用と操作ガイドをダウンロード"><svg aria-hidden="true"><use href="#down"/></svg>ZIP　38.2 MiB</a></div>
+</section>
+<ul>
+ <li><span class="tag">LAN</span><div><h2>仲間とLAN対戦</h2><p>同じネットワークの最大8人で参加できます。ホストのPCにNode.jsを用意し、展開後に <code>START-HERE.txt</code> を開いてください。</p></div>
+ <a class="action" download href="BREAKWATER-LAN.zip" aria-label="LAN版をダウンロード"><svg aria-hidden="true"><use href="#down"/></svg>ZIP　37.8 MiB</a></li>
+ <li><span class="tag">3D</span><div><h2>動作付きの兵士モデル</h2><p>2陣営・3兵科の兵士6体に、7つの動作を収録。3D編集ソフトで <code>assembled/Tide-Assault.glb</code> を開くと、装備を付けた突撃兵を確認できます。</p></div>
+ <a class="action" download href="BREAKWATER-Models.zip" aria-label="3Dモデルをダウンロード"><svg aria-hidden="true"><use href="#down"/></svg>ZIP　11.4 MiB</a></li>
+ <li><span class="tag">SRC</span><div><h2>ソースコードと制作ツール</h2><p>ゲーム本体のコード、素材と原画、モデルの生成ツール、テストを収録。セットアップ方法は <code>README.md</code> にまとめています。</p></div>
+ <a class="action" download href="BREAKWATER-Source.zip" aria-label="ソースとツールをダウンロード"><svg aria-hidden="true"><use href="#down"/></svg>ZIP　54.3 MiB</a></li>
+ <li><span class="tag">HTML</span><div><h2>ゲーム本体のみ</h2><p>画像・3Dモデル・音を含む1人用の単体ファイルです。保存してそのまま開けます。</p></div>
+ <a class="action" download href="BREAKWATER.html" aria-label="単体HTMLをダウンロード"><svg aria-hidden="true"><use href="#down"/></svg>HTML　44.0 MiB</a></li>
+</ul>
+<p id="note">ゲームにはWebGL 2が必要です。ファイルの整合性は SHA-256 で確認できます。</p>
+<footer>
+ <a download href="SHA256SUMS.txt">照合用ファイル ↓</a>
+ <a href="../../compare/">新旧の画像を比較</a>
+ <a href="https://github.com/altogrow-IR/breakwater/blob/v2.0.0/docs/GRAPHICS.md">画質と3Dデータ</a>
+ <a href="https://github.com/altogrow-IR/breakwater/releases/tag/v2.0.0">GitHub リリース ↗</a>
+</footer>
+</main>
+</body></html>
