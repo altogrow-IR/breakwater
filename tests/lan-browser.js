@@ -17,7 +17,7 @@ try{
    if(m.text().startsWith('Closed'))console.log('Client',index,m.text())
    if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,160))}
   })
-  p.setDefaultTimeout(160000)
+  p.setDefaultTimeout(360000)
   await p.addInitScript(()=>{window.check={received:0,state:0,players:0,shots:0,frame:0}
   const Native=WebSocket
   window.WebSocket=class extends Native{
@@ -49,7 +49,8 @@ try{
   await p.fill('#roomCode','1523')
   if(!index)await p.screenshot({path:'../qa/lan.jpg'})
   await p.click('#join')
-  await p.waitForFunction(()=>document.querySelector('#menu').hidden&&document.querySelector('#overlay').hidden)
+  await p.waitForFunction(()=>check.close||document.querySelector('#menu').hidden&&document.querySelector('#overlay').hidden)
+  assert.equal(await p.evaluate(()=>check.close),undefined)
   console.log('Ready',index,await p.evaluate(()=>window.check))
   return {p,stats:()=>[moves,lastSnapshot]}
  }))

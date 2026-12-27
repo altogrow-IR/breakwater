@@ -1,7 +1,7 @@
 import {WebSocketServer,WebSocket} from 'ws'
 import {Battle} from '../src/sim.js'
 import {snapshot,wireInput,combine,held} from '../src/protocol.js'
-import {createStream,confirm,frameFor} from './stream.js'
+import {createStream,confirm,frameFor,stageLimit} from './stream.js'
 
 const slots=[0,12,4,16,8,20,11,23]
 export function attachLan(server){
@@ -14,7 +14,9 @@ export function attachLan(server){
  wss.on('connection',socket=>{
   let room,actor,rate=0,last=Date.now()
   if(wss.clients.size>40)return reject(socket,'接続上限です')
-  const deadline=setTimeout(()=>{if(!actor?.ready)socket.close(1008)},150000)
+  let due=last+150000
+  const expire=()=>{if(!actor?.ready)socket.close(1008,'Loading timeout')}
+  let deadline=setTimeout(expire,150000)
   socket.on('error',()=>socket.terminate())
   socket.on('close',code=>{
    clearTimeout(deadline)
@@ -51,13 +53,24 @@ export function attachLan(server){
     if(room.game.cfg.map!==data.map)return reject(socket,'同じ番号の部屋で別の戦場が選択されています')
     const id=slots.find(i=>!room.clients.has(i))
     if(id==null)return reject(socket,'部屋は満員です')
-    actor={id,socket,ack:0,seq:0,last:now,ready:false}
+    actor={id,socket,ack:0,seq:0,last:now,ready:false,joined:now,stage:0}
     room.clients.set(id,actor)
     room.game.setHuman(id,true,data.weapon,data.mod,data.sidearm)
     socket.send(JSON.stringify({welcome:true,id,state:snapshot(room.game)}))
     return
    }
    if(room.done)return
+   if(!actor.ready&&data.stage!==undefined){
+    const next=stageLimit(due,actor.joined,actor.stage,data.stage,now)
+    if(next){
+     actor.stage=next.step
+     due=next.until
+     clearTimeout(deadline)
+     deadline=setTimeout(expire,due-now)
+     if(process.env.REPORT)console.log('Loading',actor.id,actor.stage,now-actor.joined)
+    }
+    return
+   }
    if(data.ready===true){
     if(!actor.ready){
      actor.stream=createStream(data.flow===1)
@@ -101,7 +114,7 @@ export function attachLan(server){
      const stream=a.stream??=createStream(false)
      const frame=frameFor(stream,data,a.ack,a.socket.bufferedAmount,now)
      if(frame)a.socket.send(JSON.stringify(frame))
-     else if(now-stream.blockedSince>30000)a.socket.close(1013,'No snapshot progress')
+     else if(now-stream.blockedSince>90000)a.socket.close(1013,'No snapshot progress')
     }
     g.events.length=0
     if(g.winner!==null){

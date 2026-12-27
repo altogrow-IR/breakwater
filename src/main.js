@@ -368,7 +368,14 @@ async function deploy(code='',range=false){
   }
   if(view&&(view.localTeam!==+(g.me.id>=12)||view.range!==g.range||view.coast!==g.coast||view.rush!==g.rush||view.snow!==g.snow||view.night!==g.night||view.loadout!==loadoutKey(cfg)||view.initialQuality!==cfg.quality)){view.dispose();view=null}
   loaded(.26,'戦場を読み込み中')
-  if(!view){view=new View(canvas,cfg);await view.init(g,loaded)}else view.reset(g)
+  network?.loading(.26)
+  if(!view){
+   view=new View(canvas,cfg)
+   await view.init(g,(value,stage)=>{
+    loaded(value,stage)
+    network?.loading(value)
+   })
+  }else view.reset(g)
   historyLog=g.range?null:new BattleLog(g)
   loaded(1,'準備完了')
   if(mode!=='loading')return
