@@ -40,7 +40,7 @@ test('high and ultra load only their own detail maps and expose valid display se
  }
 })
 test('four baked probes round-trip radiance into a linear, filterable 128px CubeUV atlas',async()=>{
- const means=[.137,.252,.0399,.1804]
+ const means=[.1382,.2515,.0406,.1815]
  for(const [i,key] of ['port','ridge','neon','strait'].entries()){
   const bytes=readFileSync('public/probes/'+key+'.bin')
   assert.ok(bytes.length<300000)

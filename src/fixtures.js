@@ -1,5 +1,5 @@
 import {T,v} from './mesh.js'
-import {signAtlas} from './lettering.js'
+import {signAtlas,atlasRows} from './lettering.js'
 
 const box=new T.BoxGeometry(),plane=new T.PlaneGeometry(),forms=new Map()
 const directions=new T.Vector3(0,1,0),a=v(),b=v(),s=v(),p=v(),normal=v()
@@ -27,7 +27,7 @@ export class Fixture{
    this.pos.push(p.x,p.y,p.z)
    this.normal.push(normal.x,normal.y,normal.z)
    this.ink.push(color.r*k,color.g*k,color.b*k)
-   if(tile>=0)this.uv.push((tile%4+.008+.984*uv.getX(i))/4,1-(Math.floor(tile/4)+.016+.968*(1-uv.getY(i)))/8,gain)
+   if(tile>=0)this.uv.push((tile%4+.008+.984*uv.getX(i))/4,1-(Math.floor(tile/4)+.016+.968*(1-uv.getY(i)))/atlasRows,gain)
    else this.uv.push(-1,-1,gain)
   }
   if(geo.index)for(let i of geo.index.array)this.idx.push(i+offset)
@@ -162,7 +162,7 @@ function windowGlass(view){
  return material
 }
 const matrix=new T.Matrix4(),frustum=new T.Frustum()
-const instance=new T.Object3D()
+const instance=new T.Object3D(),mirrorBound=new T.Sphere()
 
 // Cull whole modules on the CPU. Draw each unique visible fixture with one
 // WebGL call. Upload matrices only when membership changes. Decorations are
@@ -172,6 +172,7 @@ export class Site{
   this.view=view
   this.groups=new Map()
   this.materials=materials||{fixture:finish(view),glass:windowGlass(view)}
+  this.materials.fixture.userData.wet??={value:0}
  }
  place(name,builder,x,y,z,ry=0,range=42,owner=null,w=1,h=1,d=1,rx=0,rz=0,minRange=0){
   const group=this.groups.get(name)||this.define(name,builder)
@@ -202,27 +203,59 @@ export class Site{
    mesh.name='fixture/'+name
    mesh.count=0;mesh.frustumCulled=false
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+   mesh.castShadow=!!group.base
    mesh.receiveShadow=true
+   if(!group.base&&this.view.night&&material!==this.materials.glass){
+    const print=geometry.attributes.printing
+    let emissive=false
+    if(print)for(let i=0;i<print.count;i++)if(print.getZ(i)>.36){emissive=true;break}
+    if(!emissive)mesh.layers.set(1)
+   }
    this.view.scene.add(mesh)
   }
-  this.materials.fixture.userData.wet??={value:0}
   return this
  }
- update(g,camera){
+ update(g,camera,full=false){
   this.materials.fixture.userData.wet.value=g.rain||0
   const detail=[.55,.82,1,1.34][this.view.cfg.quality]||1
   const zoom=Math.min(3,Math.max(1,this.view.cfg.fov/camera.fov||1))
   frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-  for(const {mesh,list} of this.groups.values()){
+  // On a static sun-map refresh all intact cover can cast shadows, even
+  // outside the frustum. On other frames cull the batch for the player and,
+  // on the wet street, for a camera reflected across ground level.
+  const shadow=this.view.renderer?.shadowMap
+  if(shadow?.enabled&&!shadow.needsUpdate){
+   for(const group of this.groups.values())if(group.base){
+    for(const item of group.list)if(item.alive!==(g.objects[item.id].hp>0)){
+     shadow.needsUpdate=true
+     break
+    }
+   }
+  }
+  const cast=full||shadow?.enabled&&shadow.needsUpdate
+  const mirrored=this.view.night&&this.view.initialQuality!==0
+  for(const {mesh,list,base} of this.groups.values()){
    let n=0,changed=false
    for(const item of list){
     const o=item.id===undefined?null:g.objects[item.id]
-    if(o&&(item.damage?o.hp<=0||o.hp>.68*o.capacity:!!item.broken!==(o.hp<=0)))continue
-    const sphere=item.sphere,r=item.range*detail*zoom+sphere.radius
-    const d2=camera.position.distanceToSquared(sphere.center)
-    if(d2>r*r||item.minRange&&d2<=(item.minRange*detail*zoom+sphere.radius)**2||!frustum.intersectsSphere(sphere))continue
+    if(base){
+     item.alive=o.hp>0
+     if(!item.alive)continue
+     if(!cast&&!frustum.intersectsSphere(item.sphere)){
+      if(!mirrored)continue
+      mirrorBound.copy(item.sphere)
+      mirrorBound.center.y*=-1
+      if(!frustum.intersectsSphere(mirrorBound))continue
+     }
+    }else{
+     if(o&&(item.damage?o.hp<=0||o.hp>.68*o.capacity:!!item.broken!==(o.hp<=0)))continue
+     const sphere=item.sphere,r=item.range*detail*zoom+sphere.radius
+     const d2=camera.position.distanceToSquared(sphere.center)
+     if(d2>r*r||item.minRange&&d2<=(item.minRange*detail*zoom+sphere.radius)**2||!frustum.intersectsSphere(sphere))continue
+    }
     if(mesh.userData[n]!==item){
      mesh.setMatrixAt(n,item.transform)
+     if(item.paint)mesh.setColorAt(n,item.paint)
      mesh.userData[n]=item;changed=true
     }
     n++
@@ -233,6 +266,7 @@ export class Site{
     mesh.instanceMatrix.clearUpdateRanges()
     mesh.instanceMatrix.addUpdateRange(0,16*n)
     mesh.instanceMatrix.needsUpdate=true
+    if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
    }
   }
  }

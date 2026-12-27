@@ -109,6 +109,7 @@ export function precipitation(view){
  })
  mat.forceSinglePass=true
  const mesh=new T.Mesh(geo,mat)
+ mesh.layers.set(1)
  mesh.name='weather';mesh.frustumCulled=false;mesh.renderOrder=2
  mesh.visible=false
  view.scene.add(mesh)

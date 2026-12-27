@@ -1,4 +1,5 @@
 import {directionFor} from './skydome.js'
+import {tileField,waveGrid} from './horizon.js'
 import {shoreField,shoals,shoreProfile,cliffBands,breakers} from './littoral.js'
 import {T,Batch,v,paint,unlit} from './mesh.js'
 import {rng} from './level.js'
@@ -60,11 +61,11 @@ export function channel(maps,lite){
   gl_FragColor=vec4(mix(ocean,mix(vec3(.17,.35,.53),vec3(.081,.138,.19),storm),haze),1.-smoothstep(106.,235.,l));
   #include <colorspace_fragment>
  }`})
- const mesh=new T.Mesh(new T.PlaneGeometry(536,536,lite?44:138,lite?44:138),mat)
+ const mesh=new T.Mesh(waveGrid(lite),mat)
  mesh.renderOrder=-420
  mesh.name='sea';mesh.rotation.x=-Math.PI*.5;mesh.position.y=-14.3
  mesh.onBeforeRender=()=>{mat.uniforms.time.value=mesh.userData.time||0;mat.uniforms.storm.value=mesh.userData.rain||0}
- return mesh
+ return tileField(mesh,134,p=>Math.hypot(p.x,p.y)>318,.79)
 }
 const dark=0x233039,white=0xe9e0c7,gray=0x62717b,red=0xc74526
 function beacon(b,x,y,z){
@@ -183,7 +184,7 @@ export function headlands(scene,lite,maps,spots){
   rocks.mat=cliff
   rocks.add(surface,0xc9cecd,x,0,z,1,1,1)
   const bands=cliffBands(x,z,sx,sz,height,light,lite)
-  rocks.groups.get(cliff).push(bands.toNonIndexed())
+  rocks.add(bands,null,0,0,0,1,1,1)
   rocks.finish(scene,false)
   // Sample actual vertices, keeping each trunk below its patch of soil.
   for(let i=0;i<(lite?45:123);i++){

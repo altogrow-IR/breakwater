@@ -78,7 +78,8 @@ test('skinned feet do not skate across distance switches and kit changes',()=>{
    error=Math.max(error,Math.hypot(foot.x-prev.x,foot.z-prev.z));samples++
   }
   prev.copy(foot)
-  assert.equal(skin.gun.geometry,bank.parts['Gun'+p.gun+'_'+i%3])
+  assert.ok(skin.body.geometry.userData.pieces.includes('Gun'+p.gun))
+  assert.equal(skin.body.geometry.userData.level,i%3)
  }
  assert.ok(error<.008&&samples>22,String(error))
 })
@@ -93,7 +94,7 @@ test('trigger hand reaches the grip and all poses have finite skin matrices',()=
    step((gun*120+i)/90)
    const expected=skin.joints.Weapon.localToWorld(v(.042,gun===6?-.101:-.066,-.181))
    assert.ok(expected.distanceTo(right.wrist.getWorldPosition(v()))<.001)
-   assert.equal(skin.mag.visible,gun<3)
+   assert.equal(skin.body.geometry.userData.pieces.includes('Mag'+gun),gun<3)
    assert.ok(skin.skeleton.bones.every(b=>b.matrixWorld.elements.every(Number.isFinite)))
    if(i===60&&gun<3)assert.ok(skin.joints.Magazine.position.y<-.17)
   }
@@ -101,26 +102,27 @@ test('trigger hand reaches the grip and all poses have finite skin matrices',()=
  const pos=right.shoulder.position.clone()
  reach(right,pos, new T.Quaternion())
  assert.ok(right.shoulder.quaternion.toArray().every(Number.isFinite))
- assert.equal(r.m.children.length,6)
+ assert.equal(r.m.children.length,2)
+ assert.equal(r.m.children.filter(o=>o.isSkinnedMesh).length,1)
 })
 test('third-person attachments follow equipment and stow for a sidearm',()=>{
  const {p,step,skin}=rig()
  for(const gun of [0,1,2])for(const mod of [0,1,2,3]){
   Object.assign(p,{primary:gun,gun,mod})
   step(0,1)
-  assert.equal(skin.mount.visible,mod===1||mod===3)
-  if(skin.mount.visible)assert.equal(skin.mount.geometry,bank.parts['Mod'+gun+mod+'_1'])
-  assert.equal(skin.mag.geometry,bank.parts[(mod===2?'Long':'Mag')+gun+'_1'])
+  const pieces=skin.body.geometry.userData.pieces
+  assert.equal(pieces.includes('Mod'+gun+mod),mod===1||mod===3)
+  assert.ok(pieces.includes((mod===2?'Long':'Mag')+gun))
   step(.1,0)
-  assert.equal(skin.mount.visible,false)
+  assert.deepEqual(skin.body.geometry.userData.pieces,['Body0','Gun'+gun,'Mag'+gun])
   p.gun=3
   step(.2,1)
-  assert.equal(skin.mag.visible||skin.mount.visible,false)
+  assert.deepEqual(skin.body.geometry.userData.pieces,['Body0','Gun3','Kit'+gun])
  }
 })
 test('each unit owns its skeleton, materials and geometry shared; drop visible detail with hysteresis',()=>{
- const a=rig(),b=rig()
- a.step(0);b.step(0)
+ const a=rig(),b={skin:a.platoon.create(0,new T.Group())}
+ a.step(0);a.platoon.equip(b.skin,a.p,2)
  assert.notEqual(a.skin.skeleton,b.skin.skeleton)
  assert.notEqual(a.skin.joints.ArmL,b.skin.joints.ArmL)
  assert.equal(a.skin.body.geometry,b.skin.body.geometry)
@@ -130,4 +132,45 @@ test('each unit owns its skeleton, materials and geometry shared; drop visible d
  assert.equal(loadoutLevel(2,32,1,1),0)
  assert.equal(loadoutLevel(2,32,3.6,0),2)
  assert.equal(loadoutLevel(0,2,1),1)
+})
+
+test('all kit combinations reuse exactly one vertex store per LOD, with correct packed normals',()=>{
+ const {platoon}=rig()
+ const seen=new Set()
+ for(let lod of [0,1,2]){
+  const base=platoon.atlas.get(lod,0,0,0)
+  assert.ok(!seen.has(base.attributes.position))
+  seen.add(base.attributes.position)
+  for(let team of [0,1])for(let gun of [0,1,2,3,5,6])for(let role of [0,1,2])for(let mod of [0,1,2,3]){
+   const variant=platoon.atlas.get(lod,team,gun,role,mod)
+   assert.equal(platoon.atlas.get(lod,team,gun,role,mod),variant)
+   for(let key of Object.keys(base.attributes))assert.equal(variant.attributes[key],base.attributes[key])
+   let start=0
+   const normal=variant.attributes.normal
+   for(let name of variant.userData.pieces){
+    const g=bank.parts[name+'_'+lod]
+    for(let i of [0,Math.floor(g.index.count/2),g.index.count-1]){
+     const k=variant.index.getX(start+i)
+     assert.deepEqual(v().fromBufferAttribute(normal,k),v().fromBufferAttribute(g.attributes.normal,g.index.getX(i)))
+     assert.deepEqual(v().fromBufferAttribute(variant.attributes.position,k),v().fromBufferAttribute(g.attributes.position,g.index.getX(i)))
+    }
+    start+=g.index.count
+   }
+   assert.equal(start,variant.index.count)
+  }
+ }
+ platoon.atlas.dispose()
+ assert.equal(platoon.atlas.variants.size,0)
+})
+test('suppressed rifle and raised weapon fit whole-character culling bounds',()=>{
+ const {skin,p,step}=rig()
+ const point=v()
+ for(let gun of [0,1,2,3,5,6])for(let pitch of [-1.29,1.3]){
+  Object.assign(p,{primary:gun<3?gun:0,gun,mod:3,pitch,slide:pitch<0?.49:0,eye:pitch<0?.79:1.62})
+  step(.5,2)
+  for(let k of new Set(skin.body.geometry.index.array)){
+   skin.body.getVertexPosition(k,point)
+   assert.ok(skin.body.boundingSphere.containsPoint(point),'gun '+gun+' pose '+pitch)
+  }
+ }
 })

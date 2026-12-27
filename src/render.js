@@ -1,3 +1,5 @@
+import {Occlusion} from './occlusion.js'
+import {Ballistics} from './ballistics.js'
 import {Platoon,patrolAssets,loadoutLevel} from './platoon.js'
 import {facilities} from './sites.js'
 import {grove,snowForest,roadside} from './woodland.js'
@@ -57,6 +59,7 @@ export class View{
   r.autoClear=false;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap
   r.shadowMap.autoUpdate=false;r.shadowMap.needsUpdate=true
   this.scene=new T.Scene;this.camera=new T.PerspectiveCamera(70,1,.055,360)
+  this.camera.layers.enable(1) // small trim and contact effects, excluded from the street mirror
   this.hands=new T.Scene;this.lens=new T.PerspectiveCamera(55,1,.032,4)
   this.sun=new T.DirectionalLight(0xffe1ba,2.43)
   this.sun.position.set(56,63,-48)
@@ -71,7 +74,7 @@ export class View{
   const lit=new T.DirectionalLight(0xffe0b4,2.3);lit.position.set(-2,3,-3)
   const fill=new T.DirectionalLight(0xcadffa,1.18);fill.position.set(3,1,2)
   this.hands.add(new T.HemisphereLight(0xd1e1ff,0x88786b,1.55),lit,fill)
-  this.glow=puff();this.smoke=puff(true);this.particles=[];this.traces=[];this.effects=new Particles(this)
+  this.glow=puff();this.smoke=puff(true);this.particles=[];this.ballistics=new Ballistics(this.scene,this.hands);this.effects=new Particles(this)
   this.screen=new T.Vector3;this.shake=0;this.bob=0;this.sway=0;this.drop=0
   this.flashLight=new T.PointLight(0xff953d,0,1);this.hands.add(this.flashLight)
   this.flash=this.sprite(this.hands,0xffb346,.33,true)
@@ -83,21 +86,28 @@ export class View{
   this.resize()
  }
  resize(){
-  let w=innerWidth,h=innerHeight
+  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
   const scale=[.55,.92,1.2,1.36][this.cfg.quality??1]
   const maxPixels=[[1152,720],[1920,1152],[2560,1440],[3840,2160]][this.cfg.quality??1]
-  this.renderer.setPixelRatio(Math.min(devicePixelRatio*scale,maxPixels[0]/w,maxPixels[1]/h)*this.performance.multiplier)
-  this.renderer.setSize(w,h,false)
+  const factor=Math.min(devicePixelRatio*scale,maxPixels[0]/w,maxPixels[1]/h)*this.performance.multiplier
+  // setPixelRatio() followed by setSize() resizes the multisample
+  // backbuffer twice. Use the joint API, including during adaptive changes.
+  if(w!==this.width||h!==this.height||factor!==this.ratio){
+   this.renderer.setDrawingBufferSize(w,h,factor)
+   this.width=w;this.height=h;this.ratio=factor
+  }
   this.lens.fov=55+clamp(1.15-w/h)*24
   for(let c of [this.camera,this.lens]){c.aspect=w/h;c.updateProjectionMatrix()}
-  this.renderer.shadowMap.enabled=this.cfg.quality!==0&&!this.night
-  this.renderer.shadowMap.needsUpdate=true
+  const shadows=this.renderer.shadowMap
+  const enable=this.cfg.quality!==0&&!this.night
+  if(enable&&!shadows.enabled)shadows.needsUpdate=true
+  shadows.enabled=enable
  }
  sprite(parent,color,size,add=false,map=this.glow){
   const s=new T.Sprite(new T.SpriteMaterial({map,color,transparent:true,depthWrite:false,blending:add?T.AdditiveBlending:T.NormalBlending}))
   s.scale.setScalar(size);parent.add(s);return s
  }
- async init(g,loaded){
+ async init(g,loaded,signal){
   this.rush=g.rush;this.coast=g.coast;this.snow=g.snow;this.night=g.night;this.range=g.range
   if(this.cfg.quality>=2)this.finish=new Finish(this)
   const [maps,bank,probe]=await Promise.all([
@@ -105,9 +115,10 @@ export class View{
    g.range?null:patrolAssets(this.cfg.quality),
    this.initialQuality>=2?irradiance(g):null
   ])
-  if(probe)this.scene.environment=this.hands.environment=maps.probe=probe
-  loaded?.(.7,'装備を準備中')
   this.maps=maps
+  if(probe)this.scene.environment=this.hands.environment=maps.probe=probe
+  signal?.throwIfAborted()
+  loaded?.(.7,'装備を準備中')
   // Sphere stays centred on camera and has no parallax.
   this.sky=new T.Mesh(new T.SphereGeometry(285,36,18),new T.MeshBasicMaterial({map:maps.sky,side:T.BackSide,fog:false}))
   this.sky.material.depthWrite=false;this.sky.renderOrder=-1010
@@ -122,6 +133,7 @@ export class View{
   else makePort(this.scene,g,maps,lite)
   this.breaches=new Breaches(this,g,maps,lite)
   if(!g.range){
+   this.occlusion=new Occlusion(g.objects)
    const site=this.facilities=facilities(this,g,lite)
    const wind=this.wind={value:new T.Vector2()}
    if(g.snow)snowForest(site,snowHeight,lite,wind)
@@ -139,9 +151,7 @@ export class View{
    const car=vehicle(i,lite)
    if(!lite)car.traverse(m=>{if(m.material?.isMeshPhongMaterial)finishMaterial(m.material,'hull',maps)})
    this.scene.add(car)
-   const shadow=new T.Mesh(new T.PlaneGeometry(7.6,10),new T.MeshBasicMaterial({map:this.glow,color:0x141317,transparent:true,depthWrite:false,opacity:.9}))
-   shadow.rotation.order='YXZ';shadow.rotation.x=-Math.PI/2;this.scene.add(shadow)
-   return {car,shadow}
+   return {car}
   })
   if(!g.range&&!lite)this.tracks=new Tracks(this,g)
   if(g.snow&&!g.range&&!lite)this.footprints=new Footprints(this)
@@ -159,7 +169,7 @@ export class View{
    const fabric=fieldFabric(this)
    for(const model of [...soldiers,...high])model.traverse(o=>{if(o.isMesh)o.material=fabric})
   }
-  if(!lite)this.contacts=new Contacts(this)
+  this.contacts=new Contacts(this)
   this.troops=g.units.map(u=>{
    const m=new T.Group(),skin=this.platoon?.create(u.team,m)
    const levels=skin?[]:[soldiers[u.team].clone(),high[u.team].clone()]
@@ -167,9 +177,7 @@ export class View{
     m.add(bindRig(detail))
    }
    this.scene.add(m)
-   let shadow=new T.Mesh(new T.PlaneGeometry(2.3,1.8),new T.MeshBasicMaterial({map:this.glow,color:0x101317,transparent:true,depthWrite:false,opacity:.74}))
-   shadow.rotation.x=-Math.PI/2;this.scene.add(shadow)
-   return {m,shadow,levels,skin}
+   return {m,levels,skin}
   })
   this.clouds=[]
   for(const [x,z] of g.range?[]:g.coast?[[-13,-70],[15,67],[47,-62],[-76,-51]]:g.night?[[-35,-53],[13,-32],[-50,26],[45,50],[46,-23]]:g.snow?[[-34,-58],[32,56]]:[[-42,-52],[34,-49],[-56,28],[61,55],[27,73],[-19,-74]]){
@@ -190,20 +198,17 @@ export class View{
    r:Math.sqrt(random())*3.2,a:i*2.4,k:random(),size:4.56+random()*2.31,
    m:this.effects.acquire(i%2?0x929494:0x74777d,6,false)
   }))
-  this.bullet=new T.BoxGeometry(.022,.022,1)
-  this.casings=[]
-  this.shellGeo=new T.CylinderGeometry(.005,.005,.033,8)
-  this.shellMat=new T.MeshPhongMaterial({color:0xd79f47,shininess:30})
   surfaces(this)
   this.finish?.prepare(this)
   if(loaded){
    loaded(.92,'描画を準備中')
    await new Promise(resolve=>requestAnimationFrame(resolve))
+   signal?.throwIfAborted()
   }
   this.reset(g)
  }
  dispose(){
-  const resources=new Set([this.glow,this.smoke,this.shellGeo,this.shellMat,this.bullet,...Object.values(this.maps||{})])
+  const resources=new Set([this.glow,this.smoke,...Object.values(this.maps||{})])
   for(let root of [this.scene,this.hands])root.traverse(obj=>{
    if(obj.isInstancedMesh)resources.add(obj)
    if(obj.material){resources.add(obj.material);if(obj.material.map)resources.add(obj.material.map)}
@@ -228,10 +233,9 @@ export class View{
  }
  reset(g){
   this.performance.reset();this.resize();this.tracks?.reset();this.footprints?.reset()
-  for(const arr of [this.particles,this.traces,this.casings]){
-   for(const o of arr){this.freeEffect(o)}
-   arr.length=0
-  }
+  for(const o of this.particles)this.effects.release(o.m)
+  this.particles.length=0
+  this.ballistics.reset()
   for(const rig of this.troops)resetStride(rig)
   this.rise=0;this.skid=0;this.flashTime=0;this.drop=0;this.bob=0;this.fx.reset();this.transients.reset();this.rocketModels.reset()
   this.shake=0;this.lag=0
@@ -258,17 +262,12 @@ export class View{
    const a=v().copy(e.origin),b=v().copy(e.point)
    a.y-=1.34
    a.x+=Math.cos(e.u.drone?.yaw||0)*.41
-   const m=new T.Mesh(this.bullet,new T.MeshBasicMaterial({color:0xffc55a,transparent:true,depthWrite:false,blending:T.AdditiveBlending}))
-   m.position.copy(a);m.lookAt(b)
-   m.scale.set(4,4,Math.min(9,a.distanceTo(b)*.27));this.scene.add(m)
-   this.traces.push({m,a,b,age:0,life:.124})
+   this.ballistics.trace(a,b,0xffc55a,.093,Math.min(9,a.distanceTo(b)*.27),.124)
    if(e.u===p)this.shake=.023
   }
   if(e.type==='pulse'){
    const a=v().copy(e.origin),b=v().copy(e.point)
-   const m=new T.Mesh(this.bullet,new T.MeshBasicMaterial({color:0x6beff5,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
-   m.position.copy(a);m.lookAt(b);m.scale.set(5,5,Math.min(6,a.distanceTo(b)*.33));this.scene.add(m)
-   this.traces.push({m,a,b,age:0,life:.13})
+   this.ballistics.trace(a,b,0x6beff5,.115,Math.min(6,a.distanceTo(b)*.33),.13)
    if(e.u===p)this.shake=.012
    this.burst(b,14,1.13)
   }
@@ -278,10 +277,7 @@ export class View{
    const a=v(u.x,u.y+u.eye-.18,u.z),b=v(point.x,point.y,point.z),len=b.distanceTo(a)
    if(u===p){
     this.flashQuiet=!!e.quiet;this.flashTime=e.quiet?.024:.052
-    if(!p.car){
-     const m=new T.Mesh(this.shellGeo,this.shellMat);m.position.set(.11,-.142,-.38);this.hands.add(m)
-     this.casings.push({m,age:0})
-    }
+    if(!p.car)this.ballistics.eject(gun)
     this.shake=Math.max(this.shake,p.car?.013:gun===5?.0094:.0025)
    }else{
     a.x+=Math.sin(u.yaw)*.85;a.z-=Math.cos(u.yaw)*.85
@@ -291,9 +287,7 @@ export class View{
    if(e.solid&&!e.water&&dist(p,point)<53)this.burst(b.clone().lerp(a,.004),e.hit?2:4,.63)
    if(len>2){
     if(u===p){a.x+=Math.cos(p.yaw)*.21;a.z+=Math.sin(p.yaw)*.21}
-    const m=new T.Mesh(this.bullet,new T.MeshBasicMaterial({color:gun===4?0xffb633:0xffdf93,transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
-    m.position.copy(a);m.lookAt(b);m.scale.z=Math.min(6,len*.26);this.scene.add(m)
-    this.traces.push({m,a,b,age:0,life:clamp(len/360,.058,.25)})
+    this.ballistics.trace(a,b,gun===4?0xffb633:0xffdf93,gun===4?.054:.027,Math.min(6,len*.26),clamp(len/360,.058,.25))
    }
   }
   if(e.type==='splash'){
@@ -315,25 +309,17 @@ export class View{
   if(e.type==='hurt')this.shake=.018
   if(e.type==='equip')this.drop=1
  }
- freeEffect(o){
-  if(o.m.layer)this.effects.release(o.m)
-  else{ o.m.removeFromParent();if(o.life)o.m.material.dispose() }
- }
  updateEffects(dt){
-  for(const arr of [this.particles,this.traces,this.casings]){
-   for(let i=arr.length-1;i>=0;i--){
-    const o=arr[i],m=o.m,t=(o.age+=dt)/(o.life||.57)
-    if(t>1){this.freeEffect(o);arr.splice(i,1);continue}
-    if(o.a){
-     m.position.lerpVectors(o.a,o.b,.15+t*.71);m.material.opacity=.91*(1-t)
-    }else if(o.life){
-     if(o.vel){m.position.addScaledVector(o.vel,dt);o.vel.y-=(o.dust?.5:8)*dt}
-     m.material.opacity=(1-t)*(o.alpha??(o.dust?.54:1));m.scale.setScalar(o.size*(o.dust?1+t*2:1-t*.35))
-    }else{
-     m.position.x+=dt*1.33;m.position.y+=dt*(1.2-o.age*7);m.rotation.set(t*9,t*5,t*14)
-    }
-   }
+  let count=0
+  for(const o of this.particles){
+   const {m}=o,t=(o.age+=dt)/o.life
+   if(t>1){this.effects.release(m);continue}
+   if(o.vel){m.position.addScaledVector(o.vel,dt);o.vel.y-=(o.dust?.5:8)*dt}
+   m.material.opacity=(1-t)*(o.alpha??(o.dust?.54:1))
+   m.scale.setScalar(o.size*(o.dust?1+t*2:1-t*.35))
+   this.particles[count++]=o
   }
+  this.particles.length=count
  }
  render(g,dt,input={}){
   if(g.lan){
@@ -394,12 +380,11 @@ export class View{
    }
   }
   for(const [i,c] of g.cars.entries()){
-   const {car,shadow}=this.vehicles[i],driver=g.units[c.driver]
-   car.roll(c);car.position.copy(c);car.rotation.y=-c.yaw;car.visible=shadow.visible=c.driver!==p.id&&c.hp>0
+   const {car}=this.vehicles[i],driver=g.units[c.driver]
+   car.roll(c);car.position.copy(c);car.rotation.y=-c.yaw;car.visible=c.driver!==p.id&&c.hp>0
    car.turret.rotation.y=c.yaw-(driver?.yaw??c.yaw)
    car.cradle.rotation.x=driver?.pitch||0
    car.cradle.position.z=-.82+.12*(driver?.recoil||0)**2
-   shadow.position.set(c.x,.035,c.z);shadow.rotation.y=-c.yaw
    if(c.hp>0&&c.hp<115&&random()<dt*5&&car.visible){
     const m=this.effects.acquire(0x262727,2,false)
     m.position.set(c.x,2,c.z)
@@ -410,19 +395,20 @@ export class View{
   if(!g.range)patrolFlight(this,g)
   this.platoon?.refresh(this.cfg.contrast,g.rain)
   for(let u of g.units){
-   const {m,shadow,skin}=this.troops[u.id]
-   m.visible=shadow.visible=(u!==p||!!p.drone)&&!u.car&&(u.hp>0||u.rescuable||u.respawn>3)
+   const {m,skin}=this.troops[u.id]
+   m.visible=(u!==p||!!p.drone)&&!u.car&&(u.hp>0||u.rescuable||u.respawn>3)
    if(!m.visible)continue
    const distance=Math.hypot(u.x-cam.position.x,u.y+.98-cam.position.y,u.z-cam.position.z)
    const lod=loadoutLevel(this.cfg.quality,distance,Math.min(4,this.cfg.fov/cam.fov),skin?.level)
    if(skin)this.platoon.equip(skin,u,lod)
    animateRig(this.troops[u.id],u,t,lod>0)
   }
+  this.occlusion?.actors(cam.position,this.troops)
   this.footprints?.draw(g)
   this.contacts?.draw(g)
   this.guns.forEach((m,i)=>m.visible=i===p.gun&&!p.drone)
   this.ternCam?.update(this,p.drone,t)
-  for(const shell of this.casings)shell.m.visible=!p.drone
+  this.ballistics.draw(dt,!!p.drone,this.renderer.domElement.height)
   let model=this.guns[p.gun]
   const f=p.reload?Math.sin(Math.PI*p.reload/gun.reload):0
   this.drop=Math.max(0,this.drop-dt*3.5)

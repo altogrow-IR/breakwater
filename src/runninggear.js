@@ -28,7 +28,8 @@ export function runningGear(car,panel,hull,lite){
  const wheel=b.finish(null,false).children[0]
  const wheels=new T.InstancedMesh(wheel.geometry,hull,8)
  wheels.instanceMatrix.setUsage(T.DynamicDrawUsage)
- wheels.frustumCulled=false
+ wheels.boundingSphere=new T.Sphere(v(0,.55,0),2.89)
+ wheels.name='carrier-wheels'
  car.add(wheels)
  const part=new T.Object3D
  let previousTravel,previousYaw
@@ -68,6 +69,7 @@ export class Tracks{
   const material=new T.MeshBasicMaterial({color:g.snow?0x465057:0x120f0e,map:trackMap(),transparent:true,opacity:g.snow?.53:.43,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
   this.mesh=new T.InstancedMesh(new T.PlaneGeometry(),material,224)
   this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  this.mesh.layers.set(1)
   this.mesh.frustumCulled=false
   this.mesh.renderOrder=0
   this.pivot=new T.Object3D

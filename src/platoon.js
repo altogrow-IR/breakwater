@@ -2,6 +2,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js'
 import {T,v} from './mesh.js'
 import {fieldPrint} from './fieldkit.js'
+import {SkinAtlas} from './skin-atlas.js'
 
 // Both GLBs use the same inverse bind matrices. A unit keeps one skeleton
 // across LOD, kit and weapon changes. Geometry and materials are shared.
@@ -126,6 +127,7 @@ export function loadoutLevel(q,distance,zoom,was=-1){
 export class Platoon{
  constructor(bank,view,materials){
   this.bank=bank
+  this.atlas=new SkinAtlas(bank.parts)
   this.maxLevel=bank.parts.Body0_2?2:1
   if(!materials){
    fieldPrint(view)
@@ -142,16 +144,13 @@ export class Platoon{
   const skeleton=new T.Skeleton(bind.bones.map(b=>joints[b.name]),bind.boneInverses)
   this.skins.push(skeleton)
   m.add(root)
-  const mesh=name=>{
-   const part=new T.SkinnedMesh(this.bank.parts[name+'_0']||this.bank.parts.Kit0_1,this.materials[team])
-   part.name=name
-   part.bind(skeleton,new T.Matrix4())
-   part.receiveShadow=true
-   // Stable conservative bounds avoid CPU skinning during frustum tests.
-   part.boundingSphere=new T.Sphere(v(0,.98,0),1.54)
-   m.add(part)
-   return part
-  }
+  const body=new T.SkinnedMesh(this.atlas.get(0,team,0,0),this.materials[team])
+  body.name='infantry'+team
+  body.bind(skeleton,new T.Matrix4())
+  body.receiveShadow=true
+  // Stable conservative bounds avoid CPU skinning during frustum tests.
+  body.boundingSphere=new T.Sphere(v(0,.98,0),1.62)
+  m.add(body)
   const legs=['L','R'].map((id,i)=>{
    const thigh=joints['Thigh'+id],shin=joints['Calf'+id],shoe=joints['Ankle'+id]
    return {thigh,shin,shoe,side:i?1:-1,upper:-shin.position.y,lower:-shoe.position.y}
@@ -160,28 +159,24 @@ export class Platoon{
    shoulder:joints['Arm'+id],elbow:joints['Elbow'+id],wrist:joints['Wrist'+id],side:i?1:-1,
    thumb:joints['Thumb'+id],fingers:[0,1,2,3].map(n=>joints['Digit'+n+id])
   }))
-  return {team,root,joints,skeleton,legs,arms,body:mesh('Body'+team),gun:mesh('Gun0'),mag:mesh('Mag0'),kit:mesh('Kit0'),mount:mesh('Mod01'),level:-1}
+  return {team,root,joints,skeleton,legs,arms,body,level:-1}
  }
  equip(s,u,level){
   const gun=u.gun===4?u.primary:u.gun
   level=Math.min(this.maxLevel,level)
   const mod=gun<3&&level>0?u.mod||0:0
   if(s.level===level&&s.gunId===gun&&s.primary===u.primary&&s.mod===mod)return
-  const parts=this.bank.parts
-  s.body.geometry=parts['Body'+s.team+'_'+level]
-  s.gun.geometry=parts['Gun'+gun+'_'+level]
-  s.kit.visible=level>0
-  if(s.kit.visible)s.kit.geometry=parts['Kit'+u.primary+'_'+level]
-  s.mag.visible=gun<3
-  if(s.mag.visible)s.mag.geometry=parts[(mod===2?'Long':'Mag')+gun+'_'+level]
-  s.mount.visible=mod===1||mod===3
-  if(s.mount.visible)s.mount.geometry=parts['Mod'+gun+mod+'_'+level]
+  // A raised suppressed MR-72 extends beyond the standard infantry bounds.
+  s.body.boundingSphere.radius=gun===2?1.8:1.62
+  s.body.geometry=this.atlas.get(level,s.team,gun,u.primary,mod)
+  s.silhouette=this.atlas.get(0,s.team,gun,0)
   s.level=level;s.gunId=gun;s.primary=u.primary;s.mod=mod
  }
  refresh(contrast,rain){
   for(const mat of this.materials)mat.refresh(contrast,rain)
  }
  dispose(){
+  this.atlas.dispose()
   for(const skin of this.skins)skin.dispose()
   for(const g of Object.values(this.bank.parts))g.dispose()
   for(const m of this.materials)m.dispose()

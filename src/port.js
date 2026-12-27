@@ -139,29 +139,12 @@ function ground(scene,tex,level,lite){
  overlay.receiveShadow=true;overlay.rotation.x=-half;overlay.position.y=.009;scene.add(overlay)
  scene.add(water(tex,lite))
 }
-export function small(b,o){
- let {w,h,d,color:c}=o
- if(o.kind==='case'){
-  b.box(c,0,h*.5,0,w-.04,h-.14,d-.04)
-  for(let j of [.1,h-.1])b.box(0x695e44,0,j,0,w,.2,d)
-  for(let i of [-1,1]){
-   b.box(iron,i*w*.32,h*.5,0,.076,h+.01,d+.01)
-   b.box(0xc5b999,0,h*.56,i*d*.5,.44,.19,.032)
-   b.box(0x675941,i*w*.47,h*.5,0,.13,h,d+.028)
-  }
- }else{
-  b.cyl(c,0,.57,0,.39,1.14,16)
-  for(let y of [.04,.36,.8,1.13])b.cyl(iron,0,y,0,.405,.05,16)
-  b.cyl(white,0,.58,0,.393,.24,16)
-  b.cyl(black,.2,1.15,0,.04,.05)
- }
-}
 export function makePort(scene,level,tex,lite){
  const l={lite,concrete:new T.MeshLambertMaterial({map:tex.wall,vertexColors:true}),metal:new T.MeshLambertMaterial({map:tex.wall,vertexColors:true,color:0xe8ecf2}),
  brand:['KAIYO','NORD / 7','PACIFIC'].map(t=>label(t,'#e1dfcf')),serial:label('BX  021768','#222822','#cfcfc2'),crane:label('KIRISHIMA  03','#ede7da','#a23f1a')}
  l.metal=finishMaterial(new T.MeshLambertMaterial({map:tex.ribs,vertexColors:true}),'cargo',tex)
  ground(scene,tex,level,lite)
- const parts=new Map(),b=new Batch(),far=new Batch()
+ const b=new Batch(),far=new Batch()
  horizon(far);shipping(scene,far,lite,tex);far.finish(scene,false)
  for(const o of level.objects){
   const {x,z,w,h,d,color:c}=o
@@ -183,11 +166,6 @@ export function makePort(scene,level,tex,lite){
     b.box(0x2d3941,x+2,5.3,z,.11,1.7,18)
     for(let i=-8;i<=8;i+=2)b.box(light,x+2.13,5.3,z+i,.14,1.9,.13)
     break
-   default:{
-    let mesh=parts.get(o.kind+w)
-    if(!mesh){const batch=new Batch;small(batch,o);mesh=batch.finish();parts.set(o.kind+w,mesh)}
-    o.mesh=mesh.clone();o.mesh.position.set(x,0,z);scene.add(o.mesh)
-   }
   }
  }
  for(let z of [-40,-15,17,41])crane(b,z,l)

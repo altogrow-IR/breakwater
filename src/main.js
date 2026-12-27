@@ -18,9 +18,11 @@ import {Hud,timeString} from './hud.js'
 import {Mixer} from './audio.js'
 import {Client} from './protocol.js'
 import {FrameClock,step} from './performance.js'
+import {Playback,testConfig,description,loading as benchLoading,results as benchResults} from './benchmark.js'
 import {Input} from './input.js'
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)]
-const canvas=$('#world'),menu=$('#menu'),game=$('#game'),overlay=$('#overlay')
+let canvas=$('#world'),smooth
+const menu=$('#menu'),game=$('#game'),overlay=$('#overlay')
 const touch=matchMedia('(pointer:coarse)').matches
 let stored={}
 try{stored=JSON.parse(localStorage.breakwater||'{}')}catch{}
@@ -29,6 +31,7 @@ const career=serviceRecord()
 const mix=new Mixer(cfg),radio=new Radio(mix),hud=new Hud($('#hud'),touch)
 const listening=new Listening(mix)
 let frameId=0,network=null,roomCode='',sceneLost=false
+let trial
 if(!window.assets&&/^https?:$/.test(location.protocol))fetch('./capabilities').then(r=>r.json()).then(v=>$('#lanLink').hidden=!v.lan).catch(()=>{})
 let mode='home',view,g,historyLog,toastTimer=0
 const clock=new FrameClock()
@@ -72,6 +75,7 @@ function settings(inGame=false){
 }
 const editor=new KeyEditor(cfg,save)
 function backToMenu(){
+ if(trial)return closeTest()
  if(preview?.inspection.dialog.open)return preview.inspection.close()
  if(editor.dialog.open)return editor.back()
  if(mode==='options'||mode==='guide')paused()
@@ -144,6 +148,9 @@ document.addEventListener('click',e=>{
   save();equipment();return
  }
  switch(btn.id){
+ case 'benchStart':if(mode==='settings')runTest();break
+ case 'benchAgain':if(trial?.finished)runTest();break
+ case 'benchCancel':case 'benchBack':closeTest();break
  case 'editKeys':editor.show();break
  case 'volume':cfg.mute=!cfg.mute;save();break
  case 'fullscreen':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>toast('全画面表示を利用できません'));break
@@ -178,23 +185,46 @@ function modal(html,layout=''){
 function free(){controls.reset();document.exitPointerLock?.();controls.locked=false}
 // Keep the CPU simulation and all pending player choices intact while the
 // browser reconstructs the WebGL context. A LAN server can still finish.
-canvas.addEventListener('webglcontextlost',event=>{
+game.addEventListener('webglcontextlost',event=>{
+ if(event.target!==canvas)return
  event.preventDefault()
  sceneLost=true
+ if(trial)closeTest('3D描画が中断されたため、テストを終了しました')
  if(mode==='battle')pause()
  else if(mode==='pause')paused()
-})
-canvas.addEventListener('webglcontextrestored',()=>{
+},true)
+game.addEventListener('webglcontextrestored',event=>{
+ if(event.target!==canvas)return
  // Three restores its renderer synchronously during the same event.
  requestAnimationFrame(()=>{
-  if(view?.renderer.getContext().isContextLost())return
+  if(event.target!==canvas||view?.renderer.getContext().isContextLost())return
   sceneLost=false
+  if(view){
+   view.renderer.shadowMap.needsUpdate=true
+   view.width=0
+  }
   view?.resize()
   if(mode==='pause'){
    paused();toast('3D描画が復旧しました。戦闘に戻れます')
   }
  })
-})
+},true)
+// WebGL fixes antialiasing when the context is created. Reusing that
+// context after switching from Lite gives different results depending on
+// which setting was used first. Replace only on this particular boundary.
+function selectSurface(quality){
+ const next=quality!==0
+ if(smooth!=null&&smooth!==next){
+  const previous=canvas
+  const context=previous.getContext('webgl2')
+  view?.dispose();view=null
+  canvas=previous.cloneNode(false)
+  controls.canvas=canvas
+  previous.replaceWith(canvas)
+  context?.getExtension('WEBGL_lose_context')?.loseContext()
+ }
+ smooth=next
+}
 function paused(){
  listening.stop();mode='pause'
  if(sceneLost){
@@ -221,10 +251,104 @@ function home(){
  historyLog=null;disconnect()
  mode='home';free();game.hidden=overlay.hidden=true;menu.hidden=false;page('home');mix.training=false;mix.update('menu')
 }
+function closeTest(message){
+ if(!trial)return
+ trial.controller.abort()
+ cancelAnimationFrame(trial.frame)
+ if(trial.pending){
+  trial.reason=message
+  trial.status.textContent='終了中'
+  return
+ }
+ view?.dispose();view=null
+ overlay.classList.remove('profiling')
+ game.hidden=overlay.hidden=true
+ menu.hidden=false;trial=null
+ hud.reset();hud.resize()
+ page('settings')
+ $('#benchStart')?.focus()
+ if(message)toast(message)
+}
+async function runTest(){
+ if(sceneLost){toast('3D描画の復旧をお待ちください');return}
+ const opts=testConfig(cfg)
+ const ctx=trial={controller:new AbortController(),pending:true}
+ const {signal}=ctx.controller
+ mode='benchmark';listening.stop();free()
+ menu.hidden=true;game.hidden=overlay.hidden=false
+ overlay.classList.add('profiling')
+ overlay.innerHTML=benchLoading()
+ const status=ctx.status=overlay.querySelector('output'),progress=overlay.querySelector('progress')
+ $('#benchCancel').focus()
+ const fail=err=>{
+  console.error(err)
+  closeTest('描画テストを続けられませんでした。画質と WebGL 2 の設定をご確認ください')
+ }
+ try{
+  const remove=()=>document.hidden&&closeTest('画面が非表示になったため計測を中止しました')
+  document.addEventListener('visibilitychange',remove,{signal})
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  signal.throwIfAborted()
+  selectSurface(opts.quality)
+  const previous=view&&view.cfg!==cfg&&view.cfg.map===opts.map&&view.initialQuality===opts.quality
+  const gameState=new Battle(opts,57)
+  g=null;historyLog=null
+  hud.reset();hud.resize()
+  hud.radio=null;hud.dragMode=false;hud.pad=false;hud.touch=touch
+  if(previous){
+   view.cfg=opts
+   view.reset(gameState)
+  }else{
+   view?.dispose();view=null
+   view=new View(canvas,opts)
+   await view.init(gameState,(value,stage)=>{
+    if(signal.aborted)return
+    progress.value=value;status.textContent=stage||'戦場を読み込み中'
+   },signal)
+  }
+  ctx.pending=false
+  signal.throwIfAborted()
+  const r=view.renderer
+  r.info.autoReset=false
+  const gl=r.getContext()
+  if(gl.isContextLost())throw Error('Context lost while preparing course')
+  const label=description(opts,levels[opts.map][1],gl)
+  const playback=new Playback(gameState,view,hud)
+  const initial=[innerWidth,innerHeight,devicePixelRatio]
+  const changed=()=>initial[0]!==innerWidth||initial[1]!==innerHeight||initial[2]!==devicePixelRatio
+  const stepTest=()=>{
+   if(signal.aborted)return
+   if(changed())return closeTest('画面サイズが変わったため、計測を中止しました')
+   try{
+    const sample=playback.draw(performance.now())
+    if(playback.done){
+     ctx.finished=true
+     r.info.autoReset=true
+     ctx.controller.abort()
+     overlay.classList.remove('profiling')
+     overlay.innerHTML=benchResults(playback.frames,label,opts.quality)
+     $('#benchBack').focus({preventScroll:true})
+     return
+    }
+    if(sample){
+     progress.value=sample.progress
+     status.textContent=sample.warm?'計測中　'+(sample.fps?sample.fps.toFixed(1)+' FPS':''): '描画を安定化中'
+    }
+    ctx.frame=requestAnimationFrame(stepTest)
+   }catch(err){fail(err)}
+  }
+  ctx.frame=requestAnimationFrame(stepTest)
+ }catch(err){
+  ctx.pending=false
+  if(signal.aborted)closeTest(ctx.reason)
+  else fail(err)
+ }
+}
 async function deploy(code='',range=false){
  if(mode==='loading')return
  if(sceneLost){toast('3D描画を復旧中です。しばらくお待ちください');return}
  listening.stop();mode='loading';mix.start();mix.cue('deploy')
+ selectSurface(cfg.quality)
  game.hidden=false;controls.lock()
  const loaded=briefing(overlay,cfg,levels[cfg.map],range,code)
  loaded(.08,'出撃準備中')
@@ -254,10 +378,11 @@ async function deploy(code='',range=false){
   mix.training=!!range;radio.start(g)
   resume()
  }catch(err){
+  view?.dispose();view=null
   if(network){
    home();page('lan');toast(err.message);return
   }
-  console.error(err);view=null;free();mode='error'
+  console.error(err);free();mode='error'
   modal(heading('OFFLINE','起動エラー')+'<p>3D描画を開始できませんでした。WebGL 2 とハードウェアアクセラレーションが有効か確認してください。</p><button id="exit" class="minor">戻る</button>')
  }
 }

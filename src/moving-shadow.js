@@ -49,25 +49,23 @@ export class MovingShadow{
    return proxy
   }
   if(view.platoon){
-   const {parts}=view.platoon.bank
    for(const {skin,m} of view.troops){
-    const bind=(name)=>{
-     const o=new T.SkinnedMesh(parts[name+'_0'],depthOnly)
+    const body=layer(m,()=>{
+     const o=new T.SkinnedMesh(skin.body.geometry,depthOnly)
      o.bind(skin.skeleton,new T.Matrix4())
      o.boundingSphere=new T.Sphere(v(0,1,0),1.65)
      return o
-    }
-    const body=layer(m,()=>bind('Body'+skin.team))
-    const gun=layer(skin,()=>bind('Gun0'))
+    })
     this.proxies.push(()=>{
-     body.visible=gun.visible=m.visible
+     body.visible=m.visible
      if(!m.visible)return
+     center.set(0,.98,0).applyQuaternion(m.quaternion).add(m.position).applyMatrix4(this.matrix)
+     const margin=3.4/this.span
+     if(Math.max(Math.abs(center.x),Math.abs(center.y))>1+margin){body.visible=false;return}
      m.updateMatrixWorld(true)
-     gun.geometry=parts['Gun'+skin.gunId+'_0']||parts.Gun0_0
-     for(const o of [body,gun]){
-      o.matrixWorld.copy(m.matrixWorld)
-      o.bindMatrixInverse.copy(m.matrixWorld).invert()
-     }
+     body.geometry=skin.silhouette
+     body.matrixWorld.copy(m.matrixWorld)
+     body.bindMatrixInverse.copy(m.matrixWorld).invert()
     })
    }
   }

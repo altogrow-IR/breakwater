@@ -5,8 +5,25 @@ import {arcade} from './arcade.js'
 import {crossing} from './crossing.js'
 import {debris} from './fracture.js'
 import {pavement} from './pavement.js'
+import {motorPool} from './motorpool.js'
 import {charcoal,iron,zinc,ivory,amber} from './utilities.js'
 const sides=[-1,1]
+function boxBody(b){
+ b.box(0x918365,0,.5,0,.971,.884,.971)
+ for(let j of [.077,.923])b.box(0x695e44,0,j,0,1,.154,1)
+ for(let i of sides){
+  b.box(iron,i*.32,.5,0,.049,1.007,1.01)
+  b.box(0xc5b999,0,.56,i*.504,.32,.159,.023)
+  b.box(0x675941,i*.462,.5,0,.09,1,1.01)
+ }
+}
+function fuel(b,lite){
+ const n=lite?9:16
+ b.rod(0xb54224,[0,0,0],[0,1.14,0],.39,n,true)
+ for(let y of [.04,.36,.8,1.13])b.rod(charcoal,[0,y-.025,0],[0,y+.025,0],.405,n,true)
+ b.rod(ivory,[0,.46,0],[0,.7,0],.393,n)
+ b.rod(charcoal,[.2,1.14,0],[.2,1.175,0],.043,7,true)
+}
 function crate(b){
  for(let s of sides){
   for(let j=-2;j<=2;j++){
@@ -52,8 +69,14 @@ export function facilities(view,g,lite,materials){
  else if(g.night)arcade(site,g,lite)
  else if(g.coast)crossing(site,g,lite)
  else terminal(site,g,lite)
+ motorPool(site,g,lite)
  for(const o of g.objects){
   const {x,y,z,w,d,h,kind}=o
+  if(kind==='case'||kind==='drum'){
+   const box=kind==='case',key=box?'case-body':'drum-body'
+   site.place(key,box?boxBody:b=>fuel(b,lite),x,y,z,0,Infinity,o,box?w:1,box?h:1,box?d:1)
+   site.groups.get(key).base=true
+  }
   if(kind==='case'&&!lite)site.place('crate',crate,x,y,z,0,16,o,w,h,d)
   if(kind==='drum'&&!lite)site.place('drum',drum,x,y,z,0,15,o)
   if(kind==='panel'&&!lite){

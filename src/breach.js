@@ -83,16 +83,10 @@ export class Breaches{
   const b=new Batch,mat=new T.MeshLambertMaterial({vertexColors:true})
   b.mat=lite?mat:finishMaterial(mat,'structure',tex)
   const entries=[]
-  let cursor=0,which=0
-  function here(){
-   const geos=b.groups.get(b.mat)||[]
-   while(which<geos.length)cursor+=geos[which++].attributes.position.count
-   return cursor
-  }
   for(const o of solid){
-   const start=here()
+   const start=b.count()
    detailed(b,o,lite)
-   const stop=here()
+   const stop=b.count()
    entries.push({id:o.id,start,stop,visible:true,step:-1})
    if(o.kind==='tank'){
     const r=rng(o.id*11)

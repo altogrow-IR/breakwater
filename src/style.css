@@ -596,3 +596,51 @@ html.gamepad .cta kbd:not(:empty)::after{content:'A';font:600 15px Raj;border:1p
  .inspect-actor{font-size:.76em}
  .gunmark small{display:none}
 }
+
+/* Performance test. The progress strip leaves the centre of play clear. */
+.run-bench{margin-top:.92em;padding-inline:.82em;background:#12303ec9}
+.run-bench span:last-child{font-size:.9em;color:#d4e5eb}
+#settings .instruction+.instruction{margin-top:.24em;min-height:0}
+#overlay.profiling{background:none;backdrop-filter:none;align-items:end;justify-items:center}
+#game:has(+ #overlay.profiling) #touch,#game:has(+ #overlay .bench-result) #touch{display:none}
+.bench-status{width:min(34em,92vw);display:grid;grid-template-columns:1fr auto;align-items:center;gap:.58em .85em;margin-bottom:max(1.1em,env(safe-area-inset-bottom));padding:.82em 1.12em;border-left:3px solid var(--orange);background:#05131def;box-shadow:0 2px 20px #08172678}
+.bench-status div,.bench-plot div{display:flex;justify-content:space-between;align-items:baseline;gap:.46em;line-height:1.22}
+.bench-status output{font-size:.89em;color:#b1e1ee}
+.bench-status progress{appearance:none;border:none;width:100%;min-width:0;height:4px;accent-color:var(--orange)}
+.bench-status progress::-webkit-progress-bar{background:#bfe2ff32}
+.bench-status progress::-webkit-progress-value{background:var(--orange)}
+.bench-status button{grid-column:2;grid-row:1/3;min-height:42px;padding-inline:.9em;gap:.62em;border:1px solid var(--line)}
+.modal.bench-result{width:min(38em,95vw);padding:1.4em 1.7em;background:#0a1722f5;border-top:2px solid var(--orange);overflow-y:auto}
+.bench-result h2{font-size:3.4em;margin:.22em 0 .08em}
+.bench-result p,.bench-data{font-size:.93em;line-height:1.61;color:#c6d6de;margin:.72em 0 0}
+.bench-grid{display:grid;grid-template-columns:repeat(3,1fr);margin:1.02em 0;border-block:1px solid var(--line);padding:.9em 0}
+.bench-grid div{padding:0 .86em;border-right:1px solid var(--line)}
+.bench-grid div:first-child{padding-left:0;color:#85e6ff}
+.bench-grid div:last-child{border:0;padding-right:0}
+.bench-grid b{font:3.24em/.85 Teko,sans-serif}
+.bench-grid small{font:.91em/1 Raj,sans-serif;padding-left:.35em}
+.bench-grid span{display:block;letter-spacing:.05em;margin-top:.31em}
+.bench-plot div{font-size:.81em;color:#dcdfe2;letter-spacing:.038em}
+.bench-plot svg{width:100%;height:clamp(40px,8vh,87px);margin-top:.52em;display:block;background:#111f29;border-bottom:1px solid var(--line);stroke:none}
+.modal.bench-result .tools .minor{padding:.72em .27em;letter-spacing:.016em;min-height:44px}
+.modal.bench-result #benchBack{background:#eb6829;color:#101719}
+.modal.bench-result #benchBack:hover{background:#ff9558}
+@media(max-width:520px){
+ .modal.bench-result{padding:1.04em}
+ .bench-grid b{font-size:2.63em}
+ .bench-grid div{padding-inline:.45em}
+ .bench-status button{padding-inline:.65em}
+ .bench-status kbd{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .modal.bench-result{width:min(90vw,60em);padding:.92em 1.32em}
+ .bench-result h2{font-size:2.39em}
+ .bench-grid{width:55%;float:left;padding:.62em 0;margin-right:2.18em}
+ .bench-plot{margin-top:1em}
+ .bench-plot svg{width:40%;height:39px}
+ .bench-grid b{font-size:2.71em}
+ .bench-data{clear:both}
+ .bench-grid div{padding-inline:.5em}
+ .bench-result p,.bench-data{margin:.42em 0 0}
+ .modal.bench-result .tools .minor{margin-top:.63em}
+}

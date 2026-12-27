@@ -46,6 +46,7 @@ function markings(level){
 export function wetStreet(view,g,maps,lite){
  const target=new T.WebGLRenderTarget(384,216,{depthBuffer:true,stencilBuffer:false})
  const camera=new T.PerspectiveCamera(),projector=new T.Matrix4()
+ camera.layers.enable(2)
  const uniform={
   asphalt:{value:maps.ground},debris:{value:maps.debris},stencil:{value:markings(g)},
   surface:{value:maps.groundNR||null},
@@ -169,7 +170,8 @@ export function wetStreet(view,g,maps,lite){
  ground.rotation.x=-Math.PI/2;view.scene.add(ground)
  const look=v(),up=v(),y=new T.Vector3(0,1,0)
  let last=-1,prevYaw=0,prevPitch=0
- const size=new T.Vector2()
+ const size=new T.Vector2(),lastEye=v()
+ const actors=[]
  return {
   update(b){
    uniform.storm.value=b.rain;uniform.time.value=b.time
@@ -183,7 +185,9 @@ export function wetStreet(view,g,maps,lite){
    const r=view.renderer,cam=view.camera
    const hi=view.cfg.quality>=2,ultra=view.cfg.quality===3
    const motion=Math.abs(cam.rotation.y-prevYaw)+Math.abs(cam.rotation.x-prevPitch)
-   if(!hi&&b.time>last&&b.time-last<.066&&motion<.034)return
+   const interval=ultra?0:hi?1/32:.066
+   if(b.time>last&&b.time-last<interval&&motion<(hi?.016:.034)&&lastEye.distanceToSquared(cam.position)<.047)return
+   lastEye.copy(cam.position)
    last=b.time;prevYaw=cam.rotation.y;prevPitch=cam.rotation.x
    r.getDrawingBufferSize(size)
    const scale=Math.min(ultra?.631:hi?.53:.34,(ultra?1408:920)/size.x)
@@ -198,8 +202,28 @@ export function wetStreet(view,g,maps,lite){
    projector.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
    const old=r.getRenderTarget()
    ground.visible=cityFloor.visible=false
-   r.setRenderTarget(target);r.clear();r.render(view.scene,camera)
-   r.setRenderTarget(old);ground.visible=cityFloor.visible=true
+   // Broad, rough road reflections cannot resolve finger or pocket detail.
+   // Keep the exact animation and weapon but use the silhouette index set.
+   for(const rig of view.troops){
+    if(!rig.m.visible||!rig.skin)continue
+    const range=rig.m.position.distanceToSquared(cam.position)
+    const {body,silhouette}=rig.skin
+    if(range>4096){body.visible=false;actors.push(body);continue}
+    if(body.geometry===silhouette||ultra&&range<16)continue
+    body.streetOriginal=body.geometry
+    body.geometry=silhouette
+    actors.push(body)
+   }
+   try{
+    r.setRenderTarget(target);r.clear();r.render(view.scene,camera)
+   }finally{
+    for(const body of actors){
+     if(!body.visible)body.visible=true
+     else{body.geometry=body.streetOriginal;body.streetOriginal=null}
+    }
+    actors.length=0
+    r.setRenderTarget(old);ground.visible=cityFloor.visible=true
+   }
   },
   dispose(){target.dispose();uniform.stencil.value.dispose()}
  }

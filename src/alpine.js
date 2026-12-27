@@ -1,6 +1,7 @@
 import {T,Batch,label,paint,unlit} from './mesh.js'
 import {ridgeGeology} from './stone.js'
-import {small,flagPosts} from './port.js'
+import {tileField} from './horizon.js'
+import {flagPosts} from './port.js'
 const snow=0xe2ebee,steel=0x485363,dark=0x232e3a,trim=0xcb4f24
 function array(b,x,y,z,scale,rot){
  const dish=new Batch
@@ -41,7 +42,8 @@ function mountain(scene,tex,lite){
  }
  hills.computeVertexNormals()
  const ring=new T.Mesh(hills,new T.MeshLambertMaterial({map:tex.snow,color:0xb2c5d2}))
- ring.rotation.x=-Math.PI*.5;scene.add(ring)
+ ring.rotation.x=-Math.PI*.5;ring.name='mountains'
+ scene.add(tileField(ring,96,p=>Math.abs(p.x)<81&&Math.abs(p.y)<84&&p.z<-.035))
 
 }
 export function makeRidge(scene,level,tex,lite){
@@ -92,9 +94,6 @@ export function makeRidge(scene,level,tex,lite){
   const {x,y,z,w,d,h,top,color}=o
   if(o.structural)continue
   switch(o.kind){
-  case 'case':case 'drum':{
-   const q=new Batch;small(q,o);o.mesh=q.finish(scene);o.mesh.position.set(x,y,z);break
-  }
   case 'rock':break
   case 'radar':{
    b.cyl(steel,x,3.5,z,3.25,7,14)

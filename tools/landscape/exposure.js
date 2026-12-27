@@ -11,9 +11,10 @@ export function expose(view,map,size){
  view.sky.position.copy(pos)
  view.flare.visible=false
  view.sky.material.color.multiplyScalar(map===2?1.11:1.265)
- for(let {m,shadow} of view.troops)m.visible=shadow.visible=false
- for(let {car,shadow} of view.vehicles)car.visible=shadow.visible=false
- for(const entry of view.facilities.groups.values())entry.mesh.visible=false
+ for(let {m} of view.troops)m.visible=false
+ for(let {car} of view.vehicles)car.visible=false
+ // All base vehicles and cover must be present for every face of the cube.
+ for(const entry of view.facilities.groups.values())if(!entry.base)entry.mesh.visible=false
  if(view.heli)view.heli.visible=false
  scene.traverse(o=>{
   if(o.isSprite||o.isPoints||o.material?.transparent&&o.name!=='sea')o.visible=false

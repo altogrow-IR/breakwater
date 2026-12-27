@@ -1,5 +1,5 @@
 import {T,Batch,paint,unlit} from './mesh.js'
-import {small,flagPosts} from './port.js'
+import {flagPosts} from './port.js'
 import {wetStreet} from './reflection.js'
 import {rng} from './level.js'
 const ink=0x11171d,steel=0x41484e,blue=0x89ecff,light=0xc7d7d7,orange=0xff7b50
@@ -61,9 +61,10 @@ function billboards(){
  })
  const material=new T.MeshBasicMaterial({map,side:T.DoubleSide})
  return (b,i,x,y,z,w,h,ry=0)=>{
-  const q=b.add(new T.PlaneGeometry(),0xffffff,x,y,z,w,h,1,0,ry,0,material)
+  const q=new T.PlaneGeometry()
   const u=q.attributes.uv
   for(let k=0;k<u.count;k++)u.setXY(k,(i%3+.006+u.getX(k)*.988)/3,1-(Math.floor(i/3)+.01+(1-u.getY(k))*.98)/4)
+  b.add(q,0xffffff,x,y,z,w,h,1,0,ry,0,material)
  }
 }
 function skyline(b,rand,facade,sign,lite){
@@ -86,62 +87,6 @@ function skyline(b,rand,facade,sign,lite){
    if(i!==0)sign(b,6+i,x,11,z-5.55*s,15,5,s>0?Math.PI:0)
   }
  }
-}
-export function traffic(o,lite){
- const b=new Batch,van=o.kind==='van',w=van?2.1:1.97,d=van?5.16:4.76
- const c=van?0x939ba5:[0x495764,0x565759,0x465965,0xaf6624][o.id%4]
- b.mat=new T.MeshPhongMaterial({vertexColors:true,shininess:38,specular:0x455b65})
- b.round(c,0,.673,0,w,.764,d,.127)
- b.box(ink,0,.36,0,w+.016,.105,d+.045)
- if(van){
-  b.round(c,0,1.59,.54,w,1.86,3.99,.16)
-  b.round(0x20333e,0,1.48,-1.56,w*.942,1.17,1.68,.09)
-  b.box(c,0,2.12,-1.43,w,.16,1.62)
-  b.box(c,0,1.11,-2.31,w*.97,.31,.51)
- }else{
-  b.round(0x20333e,0,1.17,.113,w*.87,.61,d*.54,.12)
-  b.round(c,0,1.49,.16,w*.85,.083,d*.49,.045)
-  b.box(0x263b45,0,1.206,-1.16,w*.854,.08,.83,.68)
-  b.box(0x263b45,0,1.206,1.37,w*.854,.08,.81,-.68)
- }
- for(let s of [-1,1]){
-  b.box(ink,s*w*.413,1.17,.16,.12,.61,.096)
-  b.box(0x0e1f28,s*w*.51,1.049,-1.05,.21,.124,.17)
-  b.box(o.id%3?0xfff5cf:0x766f5b,s*.67,.77,-d/2,.46,.168,.047,0,0,0,unlit)
-  b.box(0xdf3921,s*.74,.81,d/2,.39,.219,.045,0,0,0,unlit)
-  b.box(steel,0,.51,d*s/2,.44,.15,.07)
-  if(van){
-   b.box(0x1f414e,s*w*.5,1.48,.81,.04,.16,3.21)
-   b.box(0x327587,s*w*.5,1.74,.81,.036,.28,3.21)
-  }
-  for(let j of [-1,1]){
-   b.cyl(ink,s*w*.468,.357,d*.312*j,.378,.237,lite?8:12,0,half)
-   b.cyl(steel,s*w*.526,.357,d*.312*j,.247,.04,9,0,half)
-   b.cyl(ink,s*w*.542,.357,d*.312*j,.131,.02,8,0,half)
-   b.box(steel,s*w*.5,.894,j*.68,.061,.044,.22)
-  }
- }
- if(!lite)for(let s of [-1,1]){
-  for(let j of [-1,1]){
-   b.box(0x1c2830,s*w*.501,.704,j*1.148,.018,.542,.028)
-   const center=s*w*.54
-   for(let n=0;n<6;n++){
-    const phi=n*Math.PI/3
-    b.box(0x7f8a91,center,.359+.175*Math.cos(phi),j*d*.312+.175*Math.sin(phi),.02,.095,.032,phi)
-   }
-  }
-  b.box(0xbfc2bc,s*w*.499,.437,0,.056,.042,d-.46)
-  b.box(ink,0,.36,s*d*.5,1.86,.09,.08)
-  if(van){
-   b.box(ink,0,1.47,s*d*.495,.023,1.93,.084)
-   b.box(steel,s*.43,1.32,d*.5,.22,.044,.058)
-  }
- }
- b.box(ink,0,.662,-d*.5,.91,.23,.047)
- for(let j=0;j<4;j++)b.box(steel,0,.566+j*.056,-d*.5-.033,.86,.024,.024)
- let car=b.finish()
- if(o.w>o.d)car.rotation.y=half
- return car
 }
 function station(b,sign,lite){
  b.box(steel,0,8.8,0,205,1.2,7.55)
@@ -298,11 +243,6 @@ export function makeCity(view,g,maps,lite){
     b.box(0x2391be,x,2.3,z,w+.068,.52,d+.066)
     for(let t of [-1,1])b.box(0x71bbc6,x,3.15,z+t*2.244,.15,4.21,.042,0,0,0,unlit)
     break
-   case 'case':case 'drum':{
-    let batch=new Batch;small(batch,o);o.mesh=batch.finish(scene);o.mesh.position.set(x,0,z);break
-   }
-   case 'sedan':case 'van':
-    o.mesh=traffic(o,lite);o.mesh.position.set(x,0,z);scene.add(o.mesh);break
   }
  }
  // Decorative street lighting and signal arms.

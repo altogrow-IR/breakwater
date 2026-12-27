@@ -17,6 +17,7 @@ const js=await build({stdin:{contents:`
   const canvas=document.createElement('canvas')
   const v=new View(canvas,cfg)
   await v.init(b)
+  v.facilities.update(b,v.camera,true)
   const result=expose(v,map,${size})
   v.dispose()
   return result

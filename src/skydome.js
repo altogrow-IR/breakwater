@@ -6,7 +6,7 @@ export function directionFor(g){
  const [longitude,azimuth,elevation]=g.night?[.622,.38,.76]:g.coast?[.773,.84,.892]:g.snow?[.078,.877,.887]:[.621,-.463,.358]
  const horizontal=Math.cos(elevation)
  const vector=v(Math.sin(azimuth)*horizontal,Math.sin(elevation),-Math.cos(azimuth)*horizontal)
- const yaw=T.MathUtils.euclideanModulo(longitude*Math.PI*2+Math.PI/2-azimuth+Math.PI,Math.PI*2)-Math.PI
+ const yaw=T.MathUtils.euclideanModulo((longitude-.025)/.95*Math.PI*2+Math.PI/2-azimuth+Math.PI,Math.PI*2)-Math.PI
  return {vector,yaw}
 }
 
@@ -62,7 +62,15 @@ export function skyLight(view){
    skyWorld=(modelMatrix*vec4(position,1.)).xyz;
   `)
   shader.fragmentShader=celestial+shader.fragmentShader.replace('#include <map_fragment>',`
-    #include <map_fragment>
+    // Crossfade a small overlap in the landscape at the meridian.
+    vec2 coord=vec2(.025+.95*vMapUv.x,vMapUv.y);
+    vec3 skyImage=texture2D(map,coord).rgb;
+    float seam=1.-smoothstep(.0,.024,min(vMapUv.x,1.-vMapUv.x));
+    if(seam>0.){
+     vec3 other=texture2D(map,coord+vec2(coord.x<.5?.95:-.95,0.)).rgb;
+     skyImage=mix(skyImage,other,.5*seam);
+    }
+    diffuseColor.rgb*=skyImage;
     diffuseColor.rgb=weatherLight(diffuseColor.rgb);
     ${view.snow?'diffuseColor.rgb=mix(horizonColor,diffuseColor.rgb,smoothstep(.493,.571,vMapUv.y));':''}
   `)

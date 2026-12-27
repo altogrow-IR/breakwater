@@ -114,7 +114,7 @@ export function animateRig(rig,u,t,close){
  const lean=clamp(u.pitch*.32,-.233,.208)-.082*move+u.recoil*.028-.13*duck-(kneel?.195:0)
  m.position.set(u.x,u.y+dying*.217,u.z)
  m.rotation.set(1.56*dying,-rig.yaw,.15*dying*(u.id%2?1:-1),'YXZ')
- shadow.position.set(u.x,u.y+.025,u.z)
+ shadow?.position.set(u.x,u.y+.025,u.z)
  rig.fall=fall
  if(skin){
   skin.root.position.set(0,hip,.049+.153*duck+.041*slide)

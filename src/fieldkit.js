@@ -42,6 +42,7 @@ export function fieldFabric(view){
 export class Contacts{
  constructor(view){
   this.vw=view
+  this.lite=!view.initialQuality
   const geo=new T.PlaneGeometry(1,1)
   geo.rotateX(-Math.PI/2)
   const texture=paint(128,128,c=>{
@@ -50,7 +51,10 @@ export class Contacts{
    c.fillStyle=grad;c.fillRect(0,0,128,128)
   })
   const mat=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,opacity:.73,polygonOffset:true,polygonOffsetFactor:-1})
-  this.mesh=new T.InstancedMesh(geo,mat,144)
+  this.mesh=new T.InstancedMesh(geo,mat,256)
+  this.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  this.mesh.name='contact'
+  this.mesh.layers.set(1)
   this.mesh.renderOrder=1;this.mesh.frustumCulled=false
   this.tmp=new T.Object3D()
   view.scene.add(this.mesh)
@@ -63,26 +67,42 @@ export class Contacts{
  draw(g){
   this.i=0
   const eye=g.me.drone||g.me
-  const dusk=!g.night&&(!this.vw.finish||this.vw.cfg.quality<2)&&(1-g.rain*.63)
+  const dusk=!this.lite&&!g.night&&(!this.vw.finish||this.vw.cfg.quality<2)&&(1-g.rain*.63)
+  const dir=this.vw.sun.position,azimuth=Math.atan2(dir.x,dir.z)
+  const dx=Math.sin(azimuth),dz=Math.cos(azimuth)
+  const span=Math.min(1.62,Math.hypot(dir.x,dir.z)/Math.max(dir.y,1))*.51
   for(const u of g.units){
-   if(u===g.me&&!u.drone||u.car||u.hp<=0&&!u.rescuable||Math.abs(u.x-eye.x)>40||Math.abs(u.z-eye.z)>40)continue
-   if(u.vy>0||u.vy<-.03)continue
-   const x=u.x,z=u.z,y=u.y+.036,a=u.yaw
-   if(!u.hp){this.plot(x,y,z+.56,a,.99,2.31);continue}
-   if(dusk)this.plot(x-.43*dusk,y,z+.34*dusk,-2.29,.79,1.91*dusk)
-   for(const f of this.vw.troops[u.id].feet){
+   const rig=this.vw.troops[u.id]
+   if(!rig.m.visible||Math.abs(u.x-eye.x)>75||Math.abs(u.z-eye.z)>75||u.vy>0||u.vy<-.03)continue
+   const x=u.x,z=u.z,y=u.y+.029,a=u.yaw
+   if(!u.hp){this.plot(x-.56*Math.sin(a),y,z+.56*Math.cos(a),a,1.02,2.37);continue}
+   this.plot(x,y,z,a,1.18,1.21)
+   if(this.lite||Math.hypot(u.x-eye.x,u.z-eye.z)>38)continue
+   if(dusk)this.plot(x-dx*span*dusk,y,z-dz*span*dusk,-azimuth,.79,2.97*span*dusk)
+   for(const f of rig.feet){
     if(f.pressure>.06)this.plot(f.x,y,f.z,a,.345*f.pressure,.62*f.pressure)
    }
   }
   for(let a of g.cars){
    if(!a.hp||a.driver===g.me.id)continue
+   this.plot(a.x,.035,a.z,a.yaw,5.58,8.21)
+   if(this.lite)continue
    const s=Math.sin(a.yaw),c=Math.cos(a.yaw)
    for(const z of [-1.55,-.49,.56,1.57]){
     for(const i of [-1,1])this.plot(a.x+1.38*c*i-s*z,.038,a.z+1.38*s*i+c*z,a.yaw,.97,1.26)
    }
-   if(dusk)this.plot(a.x-.53,.034,a.z+.42,a.yaw,5.75,6.85)
+   if(dusk)this.plot(a.x-dx*span,.034,a.z-dz*span,a.yaw,5.75,6.85)
   }
-  this.mesh.count=this.i;this.mesh.instanceMatrix.needsUpdate=true
+  if(g.coast||g.night)for(const o of g.objects){
+   if(o.hp<=0||o.kind!=='sedan'&&o.kind!=='van')continue
+   this.plot(o.x,.031,o.z,0,o.w*1.55,o.d*1.55)
+  }
+  this.mesh.count=this.i;this.mesh.visible=!!this.i
+  this.mesh.instanceMatrix.clearUpdateRanges()
+  if(this.i){
+   this.mesh.instanceMatrix.addUpdateRange(0,this.i*16)
+   this.mesh.instanceMatrix.needsUpdate=true
+  }
  }
 }
 

@@ -1,5 +1,6 @@
 import {T,unlit,label} from './mesh.js'
 import {clamp,rng} from './level.js'
+import {tileField} from './horizon.js'
 
 const lacquer=0x273b48,tide=0x972f1f,glass=0x1e3038,light=0xe2decb,
       trim=0x79796a,rail=0x404549,signal=0xe78232
@@ -46,7 +47,8 @@ function shoreline(scene,lite,maps){
   program.vertexShader=program.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>\n#ifdef USE_FOG\n vFogDepth *= .754;\n#endif`)
  }
  mesh.rotation.x=-Math.PI*.5
- scene.add(mesh)
+ mesh.name='coastline'
+ scene.add(tileField(mesh,106,p=>p.z< -2.6))
 }
 function freighter(b,lite,maps){
  // Sloped bow and forecastle above the red antifouling stripe.

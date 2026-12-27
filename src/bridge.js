@@ -2,8 +2,7 @@ import {T,Batch,unlit,paint,label,v} from './mesh.js'
 import {rng} from './level.js'
 import {wear} from './pavement.js'
 import {apron,platform} from './strait.js'
-import {small,flagPosts} from './port.js'
-import {traffic} from './district.js'
+import {flagPosts} from './port.js'
 import {finishMaterial} from './material.js'
 import {headlands,channel} from './islands.js'
 const black=0x1d2529,beam=0xd43f26,dark=0x952819,lip=0xf05b38,
@@ -204,7 +203,6 @@ export function makeBridge(view,g,maps,lite){
  const mat=new T.MeshPhongMaterial({vertexColors:true,specular:0x251812,shininess:19})
  if(!lite)finishMaterial(mat,'structure',maps)
  b.mat=mat
- const cache=new Map()
  for(const o of g.objects){
   const {x,z,kind}=o
   if(o.structural)continue
@@ -213,16 +211,6 @@ export function makeBridge(view,g,maps,lite){
    case 'pylon':pylon(b,o,lite);break
    case 'booth':shed(b,o,lite);break
    case 'barrier':case 'bollard':restrict(b,o,lite);break
-   default:{
-    const key=kind+o.w+(kind==='sedan'?o.id%4:0)
-    if(!cache.has(key)){
-     if(kind==='sedan'||kind==='van')cache.set(key,traffic(o,lite))
-     else{const bb=new Batch;small(bb,o);cache.set(key,bb.finish())}
-    }
-    o.mesh=cache.get(key).clone()
-    if(z<0)o.mesh.rotation.y+=Math.PI
-    o.mesh.position.set(x,0,z);scene.add(o.mesh)
-   }
   }
  }
  cables(b,lite)

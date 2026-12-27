@@ -53,7 +53,10 @@ export function options(cfg,part=0,lan=false,rangeMode=false,inGame=false){
  return tabs+[
   pick('難易度','difficulty',['ルーキー','レギュラー','ベテラン'],lan)+pick('天候','weather',['晴れ','時間で変化',cfg.map===1?'吹雪':'雷雨'],lan||rangeMode)+pick('操作ヒント','tips',bool)+pick('識別色','contrast',['水色・朱色','青・黄'])+pick('照準の色','reticle',['標準','緑','黄','紫'])+
   notice(lan?'LAN 対戦では難易度はレギュラー、天候は時間で変化します。':rangeMode?'射撃訓練では天候は固定です。':'ルーキーは支援100%で開始。難易度で敵の射撃精度とダメージ、訓練の的の速度が変わります。'),
-  pick('画質','quality',['軽量','標準','高画質','最高画質'])+pick('解像度の自動調整','adaptive',bool)+range('視野角','fov')+pick('画面の振動・稲光','shake',bool)+pick('FPS 表示','stats',bool)+notice((inGame?'画質を変更すると、一部の描画設定は次の出撃時に反映します。':'')+'高画質以上は高精細な素材と環境光を使用します。動きが重いときは「軽量」を選択してください。'),
+  pick('画質','quality',['軽量','標準','高画質','最高画質'])+pick('解像度の自動調整','adaptive',bool)+range('視野角','fov')+pick('画面の振動・稲光','shake',bool)+pick('FPS 表示','stats',bool)+
+  (inGame?notice('画質の変更は次の出撃時にすべて反映されます。'): '<button class="edit-keys run-bench" id="benchStart"><span>描画テストを開始</span><span>20 秒　›</span></button>'+
+   notice('選択中の戦場で、解像度の自動調整を切って計測します。保存済みの設定や戦績は変わりません。'))+
+  notice('高画質以上では精細な質感や動く影を描画します。動きが重いときは「軽量」をお試しください。'),
   range('マウス・タッチ感度','mouse')+range('パッド感度','controller')+pick('上下反転','invert',bool)+'<button class="edit-keys" id="editKeys">キー割り当てを変更　›</button>'+notice('照準時は倍率に応じて感度が下がります。ブラウザがマウスの固定を許可しない場合は、右・中ボタンのドラッグか矢印キーで視点を動かせます。'),
   range('マスター音量','volume')+range('効果音量','effects')+range('BGM 音量','music')+range('無線音量','radio')+pick('無線字幕','subtitles',bool)+pick('ミュート','mute',bool)+notice('ヘッドホンを使うと、発砲や着弾、車両の方向を聞き分けやすくなります。'),
   ''

@@ -1,12 +1,13 @@
 import {paint} from './mesh.js'
 import {rng} from './level.js'
 
+export const atlasRows=9
 // One mipmapped sheet for every facility. Leave bleed in each cell to avoid
 // unrelated notices leaking in when filtering across oblique sign faces.
 export function signAtlas(quality){
  const size=quality>1?2048:1024,r=rng(372)
  const map=paint(size,size,c=>{
-  c.scale(size/2048,size/2048)
+  c.scale(size/2048,size/(atlasRows*256))
   function box(x,y,w,h,col){c.fillStyle=col;c.fillRect(x,y,w,h)}
   function type(label,x,y,size,col='#f3f0e3',width=460,align='left',mono=false){
    c.fillStyle=col;c.font='bold '+size+'px '+(mono?'monospace':'sans-serif')
@@ -126,7 +127,19 @@ export function signAtlas(quality){
    ()=>sign(cream,'#184045','工 具','MAINTENANCE'),
    ()=>sign('#1d7069',cream,'東口　→','EAST   EXIT   /    2'),
    ()=>stripe(black,gold),
-   ()=>stripe('#bd3624',cream)
+   ()=>stripe('#bd3624',cream),
+   ...['76-53','21-84'].map((value,i)=>()=>{
+    const ink='#164435'
+    box(0,0,512,256,cream);rect(16,13,480,230,ink,4)
+    type(i?'星 川  371':'汐 見  841',256,64,61,ink,346,'center')
+    type(i?'そ':'あ',71,169,58,ink,60,'center')
+    type(value,297,167,139,ink,355,'center',true)
+   }),
+   ()=>{box(0,0,512,256,'#e3e7da')
+    type('海　洋　物　流',256,93,69,blue,396,'center')
+    box(0,154,512,80,'#125476');type('KAIYO    /    LOGISTICS',256,194,31,cream,441,'center',true)
+   },
+   ()=>sign('#254858',cream,'保守車両','HIGHWAY   SERVICE')
   ]
   plates.forEach((draw,i)=>{
    c.save();c.translate(i%4*512,Math.floor(i/4)*256)

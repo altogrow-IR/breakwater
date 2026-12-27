@@ -10,7 +10,7 @@ export class Input{
   window.addEventListener('blur',stop)
   document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()})
   document.addEventListener('pointerlockchange',()=>{
-   if(document.pointerLockElement===canvas){this.locked=true;this.dragMode=false}
+   if(document.pointerLockElement===this.canvas){this.locked=true;this.dragMode=false}
    else if(this.locked){this.locked=false;stop()}
   })
   document.addEventListener('pointerlockerror',()=>{if(!this.locked)this.dragMode=true})
@@ -35,8 +35,10 @@ export class Input{
   })
   window.addEventListener('keyup',e=>{this.keys[getCode(this.cfg.bindings,e.code)]=false})
   window.addEventListener('contextmenu',e=>e.preventDefault())
-  canvas.addEventListener('mousedown',e=>{
-   if(!playing()||this.touch)return
+  // Delegate pointer events to the persistent surface parent. The
+  // WebGL canvas itself can change between missions when toggling MSAA.
+  canvas.parentElement.addEventListener('mousedown',e=>{
+   if(e.target!==this.canvas||!playing()||this.touch)return
    if(!this.locked&&!this.dragMode)this.lock()
    if(e.button===1)e.preventDefault()
    if(e.button===0)this.once.pressed=this.fire=true
@@ -48,7 +50,7 @@ export class Input{
    if(!this.locked&&!e.buttons)return
    this.dx+=e.movementX;this.dy+=e.movementY
   })
-  canvas.addEventListener('wheel',e=>{if(playing()&&!this.wheel){this.once.swap=3;this.wheel=true;setTimeout(()=>this.wheel=false,200)}})
+  canvas.parentElement.addEventListener('wheel',e=>{if(e.target===this.canvas&&playing()&&!this.wheel){this.once.swap=3;this.wheel=true;setTimeout(()=>this.wheel=false,200)}})
   if(touch)this.mobile=new Touch(this,playing,pause)
  }
  reset(){this.dx=this.dy=this.mx=this.mz=0;this.aim=this.use=this.fire=false;this.keys={};this.once={};this.pointers={};this.pad=null;this.padRun=this.board=this.map=this.center=this.lift=this.duck=false;this.mobile?.neutral()}

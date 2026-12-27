@@ -88,3 +88,44 @@ test('site culls behind camera and beyond quality range, retaining zoomed detail
  const pose=new T.Matrix4()
  m.getMatrixAt(0,pose);assert.deepEqual(v().setFromMatrixPosition(pose).toArray(),[0,0,1])
 })
+
+test('parked traffic updates paint, damage and sun casters without baking a new shadow on camera turns',()=>{
+ const {view,mats,camera,look}=setup()
+ const sun={enabled:true,needsUpdate:true}
+ view.renderer={shadowMap:sun}
+ const g=new Battle({map:3},57)
+ const site=facilities(view,g,false,mats).commit()
+ const {mesh,list}=site.groups.get('sedan')
+ const car=g.objects[list[0].id],hp=car.hp
+ assert.ok(mesh.castShadow&&car.hp>0)
+ look(car.x,1.5,car.z+6,car.x,.6,car.z)
+ site.update(g,camera)
+ assert.equal(mesh.count,list.length)
+ assert.ok(mesh.instanceColor)
+ sun.needsUpdate=false
+ look(0,1.2,75,0,1,80)
+ site.update(g,camera)
+ assert.equal(mesh.count,0)
+ assert.equal(sun.needsUpdate,false)
+ car.hp=0;site.update(g,camera)
+ assert.equal(mesh.count,list.length-1)
+ assert.ok(sun.needsUpdate)
+ const color=new T.Color()
+ for(let i=0;i<mesh.count;i++){
+  assert.notEqual(mesh.userData[i].id,car.id)
+  mesh.getColorAt(i,color)
+  assert.ok(Math.abs(color.b-mesh.userData[i].paint.b)<1e-6)
+ }
+ sun.needsUpdate=false
+ car.hp=hp
+ site.update(g,camera)
+ assert.equal(mesh.count,list.length)
+ assert.ok(sun.needsUpdate)
+ sun.enabled=false
+ look(car.x,1.5,car.z+6,car.x,.6,car.z)
+ site.update(g,camera)
+ const trim=site.groups.get('sedan-trim').mesh
+ assert.ok(trim.count>0&&!trim.castShadow)
+ car.hp=0;site.update(g,camera)
+ for(const m of [trim,mesh])for(let j=0;j<m.count;j++)assert.notEqual(m.userData[j].id,car.id)
+})

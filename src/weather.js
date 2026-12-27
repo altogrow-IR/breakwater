@@ -111,7 +111,7 @@ export function water(maps,lite){
    vec3 water=mix(vec3(.047,.091,.122),vec3(.48,.60,.72),horizon);
    water=mix(water,vec3(.017,.071,.099),max(.17,dot(n,ray)));
    #if HARBOR_DETAIL
-   vec2 skyUV=vec2(fract((atan(r.z,r.x)+skyYaw)*.15915494),.5+asin(abs(r.y))*.31830989);
+   vec2 skyUV=vec2(.025+.95*fract((atan(r.z,r.x)+skyYaw)*.15915494),.5+asin(clamp(abs(r.y),0.,1.))*.31830989);
    vec3 image=texture2D(sky,skyUV).rgb;
    // Reflect the nearby hull at the actual waterline. Large ripples reveal
    // the red antifouling paint, individual bays and the light bridge above.

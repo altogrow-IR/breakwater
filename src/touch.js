@@ -53,8 +53,8 @@ export class Touch{
   }
   const stick=this.stick=document.createElement('div')
   stick.id='stick';stick.innerHTML='<span></span>';this.div.append(stick)
-  input.canvas.addEventListener('pointerdown',e=>{
-   if(!playing())return
+  input.canvas.parentElement.addEventListener('pointerdown',e=>{
+   if(e.target!==input.canvas||!playing())return
    const walk=e.clientX<innerWidth*.4&&this.walk==null
    input.pointers[e.pointerId]={x:e.clientX,y:e.clientY,walk}
    if(walk){
