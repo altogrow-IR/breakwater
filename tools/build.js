@@ -12,7 +12,7 @@ fs.writeFileSync(out+'/index.html',html.replace('<!--js-->','<script src="app.js
 if(process.argv.includes('--standalone')){
  const assets={}
  for(const file of fs.readdirSync('public',{recursive:true})){
-  let mime={'.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.mp3':'audio/mpeg'}[path.extname(file)]
+  let mime={'.jpg':'image/jpeg','.png':'image/png','.woff2':'font/woff2','.mp3':'audio/mpeg','.glb':'model/gltf-binary'}[path.extname(file)]
   if(mime)assets[file.replaceAll('\\','/')] = 'data:'+mime+';base64,'+fs.readFileSync('public/'+file).toString('base64')
  }
  // Custom-property values containing multi-megabyte base64 URLs exceed

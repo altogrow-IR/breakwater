@@ -72,6 +72,7 @@ function settings(inGame=false){
 }
 const editor=new KeyEditor(cfg,save)
 function backToMenu(){
+ if(preview?.inspection.dialog.open)return preview.inspection.close()
  if(editor.dialog.open)return editor.back()
  if(mode==='options'||mode==='guide')paused()
  else if(mode==='pause')resume()

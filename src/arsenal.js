@@ -1,3 +1,4 @@
+import {Inspection} from './inspection.js'
 import {alternate,descriptions,sidearms} from './secondary.js'
 import {T} from './mesh.js'
 import {viewgun} from './models.js'
@@ -21,6 +22,7 @@ function disposeModel(model){
 }
 export class Arsenal{
  constructor(){
+  this.inspection=new Inspection(this)
   this.canvas=document.createElement('canvas')
   this.canvas.id='inspect';this.canvas.setAttribute('aria-label','ドラッグで武器を回転。ダブルクリックでリセット')
   this.rotY=1.24;this.rotX=.113
@@ -43,7 +45,7 @@ export class Arsenal{
    this.observer.observe(this.canvas)
   }else window.addEventListener('resize',()=>this.schedule())
  }
- reset(){this.rotY=1.24;this.rotX=.113;this.schedule()}
+ reset(){this.rotY=this.inspection.dialog.open?2.54:1.24;this.rotX=this.inspection.dialog.open?.061:.113;this.schedule()}
  init(){
   this.renderer=new T.WebGLRenderer({canvas:this.canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
   this.renderer.setPixelRatio(Math.min(1.65,devicePixelRatio))
@@ -67,7 +69,11 @@ export class Arsenal{
    const w=this.canvas.clientWidth,h=this.canvas.clientHeight
    if(!this.model||!w||!h)return
    const span=Math.max(this.model.center>.2?.82:this.model.muzzle>-.55?.51:.66,this.length*h/w)
-   this.renderer.setSize(w,h,false)
+   if(w!==this.width||h!==this.height){
+    this.renderer.setSize(w,h,false);this.width=w;this.height=h
+   }
+   clearTimeout(this.inspection.timer)
+   if(this.inspection.dialog.open)return this.inspection.draw(w,h)
    Object.assign(this.camera,{left:-span*w/h*.5,right:span*w/h*.5,top:span*.5,bottom:-span*.5})
    this.camera.updateProjectionMatrix()
    this.root.rotation.set(this.rotX,this.rotY,-.052,'XYZ')
@@ -114,6 +120,10 @@ export function loadout(root,heading,back,cfg,preview,side=false){
  try{
   display.prepend(preview.canvas)
   preview.set(id,mod)
+  const inspect=document.createElement('button')
+  inspect.className='inspect-actor';inspect.textContent='兵士を表示　↗'
+  inspect.onclick=()=>preview.inspection.show(cfg,id,kit.name)
+  display.append(inspect)
  }catch{
   display.classList.add('fallback')
   display.querySelector('.drag').remove()

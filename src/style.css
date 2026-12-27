@@ -566,3 +566,33 @@ html.gamepad .cta kbd:not(:empty)::after{content:'A';font:600 15px Raj;border:1p
  .log-title{padding-top:.7em}
  #backLog{padding:.65em}
 }
+
+.inspect-actor{position:absolute;right:.88em;top:.87em;padding:.52em .8em;color:white;background:#102232d9;border:1px solid #c5e1ef65;font-size:.84em}
+.inspect-actor:hover{background:#273f51}
+#actors{width:min(67em,96vw);height:min(59em,94dvh);max-height:none;max-width:none;background:#0a141d;color:white;border:1px solid #9bc5e542;padding:0}
+#actors[open]{display:flex;flex-direction:column}
+#actors::backdrop{background:#010913cc;backdrop-filter:blur(7px)}
+.inspect-top,.inspect-actions,.inspect-tip{display:flex;align-items:center;justify-content:space-between;background:#0e1b27}
+.inspect-top{padding:.86em 1.35em;border-bottom:1px solid #abc7da52}
+.inspect-top span{font:1em Barlow;letter-spacing:.19em;color:var(--orange)}
+.inspect-top h3{font-size:1.08em;letter-spacing:.09em;margin:.19em 0 0}
+.inspect-stage{position:relative;flex:1;min-height:0;background:radial-gradient(ellipse at 50% 42%,#778d9da6,#354f60a1 41%,#0a1520 87%),repeating-linear-gradient(0deg,transparent 0 2.7em,#a4c7e41a 2.7em calc(2.7em + 1px)),repeating-linear-gradient(90deg,transparent 0 2.7em,#a4c7e41a 2.7em calc(2.7em + 1px))}
+.inspect-stage p{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:white}
+.inspect-actions,.inspect-keys{display:flex;gap:1px}
+.inspect-actions{border-top:1px solid #abc7da52}
+.inspect-keys{position:absolute;top:1em;left:1em;flex-direction:column}
+.inspect-keys.zoom{left:auto;right:1em}
+#actors button{min-height:2.8em;padding:.47em 1em;font-size:.92em}
+.inspect-keys button,.inspect-actions button{flex:1;background:#102131b3;color:#c9d7e2;border-bottom:2px solid transparent}
+#actors button[aria-pressed=true],#actors button:hover{color:white;background:#334958;border-color:var(--orange)}
+#actors button[data-play]{color:#ff954f}
+.inspect-tip{font-size:.77em;justify-content:center;color:#a8bfcb;letter-spacing:.075em;padding:.65em}
+@media(max-width:620px),(max-height:530px){
+ #actors button{padding:.49em .32em;font-size:.84em;white-space:nowrap}
+ .inspect-top{padding:.42em .8em}
+ .inspect-keys{left:.42em;top:.42em;min-width:3.72em}
+ .inspect-keys.zoom{right:.42em}
+ .inspect-tip{font-size:.71em;letter-spacing:0}
+ .inspect-actor{font-size:.76em}
+ .gunmark small{display:none}
+}

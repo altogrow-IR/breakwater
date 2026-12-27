@@ -4,7 +4,7 @@ import {finishMaterial} from './material.js'
 
 // A tileable, nested field print. Downsampled mip levels suppress the small
 // stitches, preserving readable silhouettes when a soldier is far away.
-export function fieldFabric(view){
+export function fieldPrint(view){
  const random=rng(2851)
  const map=paint(512,512,c=>{
   c.fillStyle='#c5c5c5';c.fillRect(0,0,512,512)
@@ -31,6 +31,9 @@ export function fieldFabric(view){
  map.wrapS=map.wrapT=T.RepeatWrapping
  map.colorSpace=T.NoColorSpace
  view.maps.print=map
+}
+export function fieldFabric(view){
+ fieldPrint(view)
  return finishMaterial(new T.MeshPhongMaterial({vertexColors:true,shininess:13,specular:0x0d0d12}),'cloth',view.maps)
 }
 

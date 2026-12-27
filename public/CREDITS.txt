@@ -11,6 +11,7 @@ battlefield is rendered in real time using WebGL 2.
 
 Third-party components
   three.js v0.180.0, MIT                         three.LICENSE.txt
+  meshoptimizer 0.22, MIT                       meshoptimizer.LICENSE.txt
   ws v8.23.4, MIT (LAN server)                  ws.LICENSE.txt
   Barlow Condensed, SIL OFL 1.1                 barlow-condensed.LICENSE.txt
   Rajdhani, SIL OFL 1.1                         rajdhani.LICENSE.txt

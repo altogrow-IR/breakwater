@@ -8,7 +8,7 @@ const server=http.createServer((req,res)=>{
  if(req.url==="/capabilities"){res.writeHead(200,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify({lan}));return}
  const file=path.resolve(base,'.'+(req.url.split('?')[0] === '/'?'/index.html':req.url.split('?')[0]))
  if(!file.startsWith(base+path.sep)||!fs.statSync(file,{throwIfNoEntry:false})?.isFile()){res.writeHead(404);res.end();return}
- res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.woff2':'font/woff2','.jpg':'image/jpeg','.mp3':'audio/mpeg','.txt':'text/plain'})[path.extname(file)]||'application/octet-stream')
+ res.setHeader('Content-Type',({'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.png':'image/png','.woff2':'font/woff2','.jpg':'image/jpeg','.mp3':'audio/mpeg','.glb':'model/gltf-binary','.txt':'text/plain'})[path.extname(file)]||'application/octet-stream')
  res.setHeader('Cache-Control','no-cache')
  fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res)
 })

@@ -1,3 +1,4 @@
+import {Platoon,patrolAssets,loadoutLevel} from './platoon.js'
 import {recoilStation} from './weaponStation.js'
 import {bindRig,animateRig,resetStride} from './stride.js'
 import {RocketModels} from './exhaust.js'
@@ -91,7 +92,7 @@ export class View{
  async init(g,loaded){
   this.rush=g.rush;this.coast=g.coast;this.snow=g.snow;this.night=g.night;this.range=g.range
   if(this.cfg.quality===2)this.finish=new Finish(this)
-  const maps=await textures(g.snow,g.coast,loaded)
+  const [maps,bank]=await Promise.all([textures(g.snow,g.coast,loaded),g.range?null:patrolAssets(this.cfg.quality)])
   loaded?.(.7,'装備を準備中')
   this.maps=maps
   // Sphere stays centred on camera and has no parallax.
@@ -126,21 +127,26 @@ export class View{
    this.heli=helicopter(this);this.scene.add(this.heli)
    this.ternCam=new TurretCam(this)
   }
-  const soldiers=[soldier(0),soldier(1)],high=lite?soldiers:[operator(0),operator(1)]
-  if(!lite){
+  let soldiers,high
+  if(bank)this.platoon=new Platoon(bank,this)
+  else{
+   soldiers=[soldier(0),soldier(1)];high=lite?soldiers:[operator(0),operator(1)]
+  }
+  if(!lite&&!bank){
    const fabric=fieldFabric(this)
    for(const model of [...soldiers,...high])model.traverse(o=>{if(o.isMesh)o.material=fabric})
-   this.contacts=new Contacts(this)
   }
+  if(!lite)this.contacts=new Contacts(this)
   this.troops=g.units.map(u=>{
-   const m=new T.Group(),levels=[soldiers[u.team].clone(),high[u.team].clone()]
+   const m=new T.Group(),skin=this.platoon?.create(u.team,m)
+   const levels=skin?[]:[soldiers[u.team].clone(),high[u.team].clone()]
    for(let detail of levels){
     m.add(bindRig(detail))
    }
    this.scene.add(m)
    let shadow=new T.Mesh(new T.PlaneGeometry(2.3,1.8),new T.MeshBasicMaterial({map:this.glow,color:0x101317,transparent:true,depthWrite:false,opacity:.74}))
    shadow.rotation.x=-Math.PI/2;this.scene.add(shadow)
-   return {m,shadow,levels}
+   return {m,shadow,levels,skin}
   })
   this.clouds=[]
   for(const [x,z] of g.range?[]:g.coast?[[-13,-70],[15,67],[47,-62],[-76,-51]]:g.night?[[-35,-53],[13,-32],[-50,26],[45,50],[46,-23]]:g.snow?[[-34,-58],[32,56]]:[[-42,-52],[34,-49],[-56,28],[61,55],[27,73],[-19,-74]]){
@@ -181,6 +187,7 @@ export class View{
   if(this.sea?.material.uniforms?.waves)resources.add(this.sea.material.uniforms.waves.value)
   for(let resource of resources)resource.dispose()
   this.district?.wet.dispose();this.finish?.dispose()
+  this.platoon?.dispose()
   this.sun.shadow.dispose()
   this.renderer.dispose()
  }
@@ -365,12 +372,15 @@ export class View{
   }
   this.tracks?.update(g)
   if(!g.range)patrolFlight(this,g)
+  this.platoon?.refresh(this.cfg.contrast,g.rain)
   for(let u of g.units){
-   const {m,shadow}=this.troops[u.id]
+   const {m,shadow,skin}=this.troops[u.id]
    m.visible=shadow.visible=(u!==p||!!p.drone)&&!u.car&&(u.hp>0||u.rescuable||u.respawn>3)
    if(!m.visible)continue
-   const close=dist(p.drone||p,u)<(this.cfg.quality===2?29:this.cfg.quality===0?0:16)*(1+aim*1.35)
-   animateRig(this.troops[u.id],u,t,close)
+   const distance=Math.hypot(u.x-cam.position.x,u.y+.98-cam.position.y,u.z-cam.position.z)
+   const lod=loadoutLevel(this.cfg.quality,distance,Math.min(4,this.cfg.fov/cam.fov),skin?.level)
+   if(skin)this.platoon.equip(skin,u,lod)
+   animateRig(this.troops[u.id],u,t,lod>0)
   }
   this.contacts?.draw(g)
   this.guns.forEach((m,i)=>m.visible=i===p.gun&&!p.drone)

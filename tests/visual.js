@@ -1,0 +1,101 @@
+// Matched, fixed-camera renders of the real game. The lab hooks are only
+// injected into this test bundle. Run with "npm start" serving the game.
+import {chromium} from 'playwright-core'
+import {build} from 'esbuild'
+import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import path from 'node:path'
+const {env}=process
+const folder=env.QA_PATH||'../qa/visual'
+mkdirSync(folder,{recursive:true})
+const w=+(env.W||1152),h=+(env.H||648)
+const js=await build({stdin:{contents:readFileSync('src/main.js','utf8')+`
+window.prepare=async (map,quality)=>{
+  Object.assign(cfg,{map,range:false,quality,weather:0,rule:0,adaptive:0,shake:0,contrast:+(new URLSearchParams(location.search).get('contrast')||0)})
+  menu.hidden=true;game.hidden=false;mode='lab'
+  g=new Battle(cfg,57)
+  if(view)view.dispose()
+  view=new View(canvas,cfg)
+  const start=performance.now()
+  await view.init(g)
+  let r=view.renderer
+  r.info.autoReset=false
+  window.b=g;window.p=g.me;window.vw=view;window.r=r
+  const gl=r.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
+  const finish=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+  finish()
+  window.drawFrame=(hudOn,dt=0)=>{
+    r.info.reset()
+    let start=performance.now()
+    view.render(g,dt)
+    let cpu=performance.now()-start
+    finish()
+    let elapsed=performance.now()-start
+    if(hudOn)hud.draw(g,view,.016,{})
+    const err=gl.getError();if(gl.isContextLost()||err)throw Error('WebGL error '+err)
+    return {ms:Math.round(elapsed),cpu:+cpu.toFixed(2),calls:r.info.render.calls,tri:r.info.render.triangles,...r.info.memory}
+  }
+  return {map,quality,renderer:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),size:[gl.drawingBufferWidth,gl.drawingBufferHeight],init:Math.round(performance.now()-start)}
+}
+`,resolveDir:process.cwd()+'/src'},format:'iife',bundle:true,write:false})
+const browser=await chromium.launch({executablePath:env.CHROME||'/usr/bin/chromium',args:env.NATIVE?[]:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const reports=[],errors=[]
+const scenes=[
+ {containers:[-2,44.8,-.97,-.04],yard:[1,16,-.074,.04],pipeline:[-22,27,-1.23,.23],sheds:[-35,20,-1.3,.1],dock:[17,37,.52,.0]},
+ {bunker:[2,19,.24,.16],ridge:[-26,15,1.06,-.12,3.6],fir:[-26,37,-.86,.11],base:[3,49,1.13,.08],inside:[0,6,-.23,.042]},
+ {city:[-.73,29,-.13,.17],alley:[-9,30,-1.97,.16],shop:[-7,19,-1.56,.02],indoor:[-26,17,1.69,.02],rail:[21,0,-1.58,.1]},
+ {pylon:[-2,41,-.32,.26],sea:[-24,12,-.85,-.16],booth:[-22,23,-2.47,.035],coast:[-25,24,1.19,.01],channel:[13,11,.86,-.19]}
+]
+try{
+ const page=await browser.newPage({viewport:{width:w,height:h}})
+ page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
+ page.on('console',m=>{if(m.type()==='warning'&&m.text().includes('INVALID')) console.warn(m.text().slice(0,280)); if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,2500))}})
+ await page.route('**/app.js',route=>route.fulfill({body:js.outputFiles[0].text,contentType:'text/javascript'}))
+ await page.goto((env.URL||'http://localhost:3000/')+'?contrast='+(env.CONTRAST||0))
+ await page.evaluate(()=>document.fonts.ready)
+ for(let quality of (env.Q||'2').split(',').map(Number))for(let map of (env.MAP||'0,1,2,3').split(',').map(Number)){
+  if(reports.length&&!env.REUSE)await page.reload()
+  const report=await page.evaluate(([m,q])=>prepare(m,q),[map,quality]);console.log(report)
+  report.frames={};reports.push(report)
+  const filter=new RegExp(env.ONLY||'.')
+  const snap=async (name,position,mode='')=>{
+   if(!filter.test(name))return
+   const data=await page.evaluate(({position,mode,repeat,hudOn,time})=>{
+    const [x,z,yaw,pitch,y=0]=position
+    b.time=time
+    Object.assign(p,{x,z,yaw,pitch,y,inv:180})
+    if(mode!=='live')for(const u of b.units.slice(1))Object.assign(u,{hp:0,respawn:0,rescuable:false})
+    vw.hands.visible=hudOn
+    if(!hudOn)document.querySelector('#hud').hidden=true
+    if(mode==='live'){
+     for(let i=0;i<90;i++)b.update(1/90,{z:1})
+    }else if(mode){
+     for(let r of vw.troops)r.time=-1
+     const detail=mode==='detail',side=mode==='side'
+     if(!vw.platoon&&!location.search.includes('baseline'))throw Error('Missing skinned infantry')
+     const units=[b.units[1],b.units[12],b.units[13]]
+     for(const [i,u] of units.entries()){
+      const zz=detail?1.18:side?2.5:2.87
+      const xx=detail?[-.34,.34,2]:[-1.22,0,1.29]
+      Object.assign(u,{vy:0,slide:0,vault:0,recoil:0,x:p.x+xx[i],y:0,z:p.z-zz,yaw:(side?[1.52,-1.48,.23]:[.57,-2.76,2.45])[i],gun:i,primary:i,
+       eye:mode==='crouch'?1.02:1.62,aim:i===1?.45:0,speed:mode==='run'?3.8:0,hp:detail&&i===2?0:100,reload:mode==='load'?[.96,.55,1.47][i]:0,inv:999})
+     }
+    }
+    let stats=[]
+    for(let i=0;i<repeat;i++)stats.push(window.drawFrame(hudOn))
+    return stats
+   },{position,mode,hudOn:!!env.HUD,repeat:+(env.REPEAT||1),time:+(env.TIME||4.2)})
+   assert.deepEqual(errors,[])
+   report.frames[name]=data
+   console.log(name,data.at(-1))
+   if(!env.NOSNAP)await page.screenshot({path:path.join(folder,'q'+quality+'m'+map+'-'+name+'.jpg'),quality:96,timeout:150000})
+  }
+  await snap('spawn',[1,51,0,0],'live')
+  if(map===0||env.SQUAD){
+   for(let key of ['squad','detail','side','load','crouch','run'])await snap(key,[1,49,0,key==='detail'?-.092:key==='crouch'?-.334:-.23],key)
+  }
+  for(const [key,pos] of Object.entries(scenes[map]))await snap(key,pos)
+  writeFileSync(path.join(folder,'metrics.json'),JSON.stringify(reports,null,2))
+ }
+ assert.deepEqual(errors,[])
+}finally{await browser.close()}
