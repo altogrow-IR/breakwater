@@ -2,7 +2,7 @@ import {T,Batch,unlit,paint,label,v} from './mesh.js'
 import {rng} from './level.js'
 import {wear} from './pavement.js'
 import {apron,platform} from './strait.js'
-import {flagPosts} from './port.js'
+import {flagPosts} from './standard.js'
 import {finishMaterial} from './material.js'
 import {headlands,channel} from './islands.js'
 const black=0x1d2529,beam=0xd43f26,dark=0x952819,lip=0xf05b38,

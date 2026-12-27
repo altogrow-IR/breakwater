@@ -1,3 +1,4 @@
+import {flagPosts} from './standard.js'
 import {shipping} from './harbor.js'
 import {wear,handling} from './pavement.js'
 import {T,Batch,paint,label,unlit,v} from './mesh.js'
@@ -185,18 +186,4 @@ export function makePort(scene,level,tex,lite){
   for(let i=-1;i<=1;i++)b.box(0xffebc6,x+1.28*i,16,z,1.05,1.2,.55,0,0,0,unlit)
  }
  b.finish(scene);flagPosts(scene,level)
-}
-export function flagPosts(scene,level){
- const b=new Batch()
- for(let f of level.flags){
-  let height=(level.snow&&f.id==='B'||level.night&&f.id!=='B')?3.95:6
-  if(level.rush&&f.id==='B')continue
-  b.cyl(iron,f.x,height/2,f.z,.072,height)
-  b.cyl(iron,f.x,.12,f.z,.51,.24)
-  b.cyl(white,f.x,height,f.z,.13,.16)
-  const mat=new T.MeshLambertMaterial({side:T.DoubleSide})
-  f.cloth=new T.Mesh(new T.PlaneGeometry(2.4,1.42,12,4),mat)
-  f.cloth.position.set(f.x+1.2,height-.82,f.z);scene.add(f.cloth)
- }
- b.finish(scene)
 }

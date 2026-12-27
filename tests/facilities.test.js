@@ -3,7 +3,40 @@ import assert from 'node:assert/strict'
 import {T,v} from '../src/mesh.js'
 import {Battle} from '../src/sim.js'
 import {facilities} from '../src/sites.js'
+import {weave,updateStandard} from '../src/standard.js'
 import {Site} from '../src/fixtures.js'
+
+test('all objective markings stay moored and fabric bends without stretching in a gust',()=>{
+ for(const lite of [false,true])for(const i of [0,1,2]){
+  const geometry=weave(i,lite)
+  const mesh=new T.Mesh(geometry,new T.MeshLambertMaterial())
+  const pos=geometry.attributes.position,uv=geometry.attributes.uv
+  const {rows,cols}=geometry.userData
+  const a=v(),b=v()
+  let amplitude=0
+  for(const [t,owner,contrast,color] of [[0,-1,0,0xecebe1],[.1,0,0,0x57c5ff],[.6,1,0,0xff6334],[.9,0,1,0x3283ff],[1.3,1,1,0xffce26]]){
+   updateStandard(mesh,{owner},t,i*.5,contrast)
+   assert.equal(mesh.material.color.getHex(),color)
+   for(let n=0;n<pos.count;n++){
+    const col=n%(cols+1)
+    a.fromBufferAttribute(pos,n)
+    assert.ok(geometry.boundingSphere.containsPoint(a))
+    if(col===0){
+     assert.ok(Math.abs(a.x+1.2)<1e-6)
+     assert.equal(a.z,0)
+     assert.ok(Math.abs(a.y-1.42*(.5-Math.floor(n/(cols+1))/rows))<1e-6)
+    }else{
+     b.fromBufferAttribute(pos,n-1)
+     assert.ok(Math.abs(a.distanceTo(b)-2.4/cols)<.000001)
+     amplitude=Math.max(amplitude,Math.abs(a.z))
+    }
+    assert.equal(Math.floor((1-uv.getY(n))*3),i)
+    assert.ok(Math.abs(a.fromBufferAttribute(geometry.attributes.normal,n).length()-1)<1e-5)
+   }
+  }
+  assert.ok(amplitude>.066)
+ }
+})
 
 function setup(){
  const scene=new T.Scene(),view={scene,cfg:{quality:2,fov:68}}

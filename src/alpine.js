@@ -1,7 +1,7 @@
 import {T,Batch,label,paint,unlit} from './mesh.js'
 import {ridgeGeology} from './stone.js'
 import {tileField} from './horizon.js'
-import {flagPosts} from './port.js'
+import {flagPosts} from './standard.js'
 const snow=0xe2ebee,steel=0x485363,dark=0x232e3a,trim=0xcb4f24
 function array(b,x,y,z,scale,rot){
  const dish=new Batch

@@ -1,5 +1,5 @@
 import {T,Batch,paint,unlit} from './mesh.js'
-import {flagPosts} from './port.js'
+import {flagPosts} from './standard.js'
 import {wetStreet} from './reflection.js'
 import {rng} from './level.js'
 const ink=0x11171d,steel=0x41484e,blue=0x89ecff,light=0xc7d7d7,orange=0xff7b50

@@ -1,3 +1,4 @@
+import {updateStandard} from './standard.js'
 import {Occlusion} from './occlusion.js'
 import {Ballistics} from './ballistics.js'
 import {Platoon,patrolAssets,loadoutLevel} from './platoon.js'
@@ -358,10 +359,7 @@ export class View{
    if(!m)continue
    let f=g.flags[i];m.visible=!g.relay||g.live===i
    if(!m.visible)continue
-   m.material.color.set([0x4eafe5,0xff5524][f.owner]||0xe6e3da)
-   let a=m.geometry.attributes.position
-   for(let k=0;k<a.count;k++)a.setZ(k,Math.sin(a.getX(k)*4-t*5)*.115*(1.2+a.getX(k)))
-   a.needsUpdate=true
+   updateStandard(m,f,t,g.rain,this.cfg.contrast)
   }
   this.uplink?.draw(g)
   this.breaches.update(g);this.transients.draw(g,dt);this.rocketModels.draw(g,dt)

@@ -58,7 +58,7 @@ window.prepare=async (map,quality)=>{
 const browser=await chromium.launch({executablePath:env.CHROME||'/usr/bin/chromium',args:env.NATIVE?[]:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
 const reports=[],errors=[]
 const scenes=[
- {containers:[-2,44.8,-.97,-.04],yard:[1,16,-.074,.04],pipeline:[-22,27,-1.23,.23],sheds:[-35,20,-1.3,.1],dock:[17,37,.52,.0],
+ {capture:[1.03,4.12,.04,.346,2.12],containers:[-2,44.8,-.97,-.04],yard:[1,16,-.074,.04],pipeline:[-22,27,-1.23,.23],sheds:[-35,20,-1.3,.1],dock:[17,37,.52,.0],
   factory:[-35,2,-1.47,.194],tanks:[-32,27,-1.94,.12],doors:[-3.78,49,-2.05,-.036],rib:[-15,46,-3.01,.05],case:[-10,40,.97,-.175],
   harbor:[47.54,3,1.178,-.161],hull:[50.2,20,1.89,-.32,5],street:[0,51,.074,-.495],drain:[7.4,47,1.16,-.34],
   sun:[5.8,23,-.395,.268],sunset:[-24,30,-.56,.259],backlit:[-14.7,44.1,-.441,.242],gunsight:[-1.43,49,.27,-.062]},

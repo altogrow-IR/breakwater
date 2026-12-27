@@ -5,6 +5,7 @@ import {T,v} from '../src/mesh.js'
 import {parsePatrol,Platoon,loadoutLevel} from '../src/platoon.js'
 import {animateRig,resetStride} from '../src/stride.js'
 import {reach} from '../src/articulation.js'
+import {actionAt,sequence} from '../src/inspection.js'
 import {Battle} from '../src/sim.js'
 import {spec} from '../src/attachments.js'
 
@@ -273,4 +274,33 @@ test('an assisting soldier frees the support hand and returns it to the weapon a
  p.reviving=-1;p.aid=0
  step(.51)
  assert.ok(before.distanceTo(wrist.getWorldPosition(after))<.035)
+})
+
+test('the pose scrubber is reversible and long barrels clear the floor when kneeling',()=>{
+ const {p,skin,step}=rig()
+ const point=v()
+ for(let gun of [0,1,2,3,5,6]){
+  Object.assign(p,{primary:gun<3?gun:0,gun,mod:gun>2?0:3})
+  for(let i=0;i<=6;i++){
+   const length=sequence(p,i)
+   assert.ok(length>0&&length<6)
+   actionAt(p,i,length*.4)
+   const pose={...p}
+   actionAt(p,6-i,.2)
+   actionAt(p,i,length*.4)
+   assert.deepEqual(p,pose)
+   if(i===4)assert.ok(p.reload>0)
+   if(i===5)assert.ok(p.slide>0)
+   if(i===6)assert.ok(p.reviving>=0)
+  }
+  for(let i of [2,6]){
+   actionAt(p,i,.62)
+   p.pitch=i===6?-.14:-1.31
+   step(gun*5+i,2)
+   for(const id of new Set(skin.body.geometry.index.array)){
+    skin.body.getVertexPosition(id,point)
+    assert.ok(point.y>-.02,'gun '+gun+' in pose '+i+' at height '+point.y)
+   }
+  }
+ }
 })

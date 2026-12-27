@@ -71,13 +71,18 @@ export function upperBody(s,u,rig,t,lean,dying){
    .213+.031*ads-.026*load-.039*settle+breath+.012*shot,
    -.053+.027*shot-.021*load-.088*hit-(pistol?.134:0))
  // Stabilise in world pitch even when the spine leans into a sprint.
- w.rotation.set(clamp(u.pitch,-1.19,1.23)+shot*.061-settle*.73+.153*load-.087*(1-ads)+breath,
+ // Long muzzles should clear the floor when a kneeling character looks down.
+ const length=id===2?1.111:id===1?.782:id===3?.495:id===0?.94:.854
+ const clearance=s.root.position.y+.136+.192*Math.cos(lean*.52)+.18*Math.cos(lean)-.138
+ const reachAngle=-Math.asin(clamp(clearance/(length+(s.mod===3?.17:0))))
+ const pitch=clamp(u.pitch,-1.19,1.23)+shot*.061-settle*.73+.153*load-.087*(1-ads)+breath
+ w.rotation.set(Math.max(reachAngle,pitch),
   -.008+.319*settle+.124*load+step*.027*amount-.172*hit,
   -.483*load+.221*settle+.286*hit+.027*step*amount,'YXZ')
  w.quaternion.premultiply(torso)
  if(aid>0){
-  w.position.lerp(tip.set(.199,.106,-.13),aid)
-  w.quaternion.slerp(targetRotation.setFromEuler(angles.set(-.505,-.304,.54,'YXZ')),aid)
+  w.position.lerp(tip.set(.247,.139,-.088),aid)
+  w.quaternion.slerp(targetRotation.setFromEuler(angles.set(-.278,-.256,.44,'YXZ')).premultiply(torso),aid)
  }
  if(dying>0){
   w.position.lerp(tip.set(.305,.085,-.245),dying)
@@ -100,7 +105,7 @@ export function upperBody(s,u,rig,t,lean,dying){
  hold.applyQuaternion(w.quaternion).add(w.position)
  if(vault>0)hold.lerp(grip.set(-.225,-.243,-.394),vault)
  if(low)hold.set(-.086,-.24,-.324)
- if(aid>0)hold.lerp(grip.set(-.115,-.167-.058*press,-.423-.047*press),aid)
+ if(aid>0)hold.lerp(grip.set(-.344,.068-.064*press,-.485-.068*press),aid)
  if(dying>0)hold.lerp(grip.set(-.497,-.212,.089),dying)
  rest.setFromAxisAngle(axis,.27*swap).premultiply(w.quaternion)
  if(aid>0)rest.slerp(targetRotation.setFromEuler(angles.set(-.59,.047,-1.47)),aid)
