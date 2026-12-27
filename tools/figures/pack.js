@@ -66,15 +66,15 @@ export class Pack{
   const bind=this.access(inverse,5126,'MAT4',64)
   this.json.skins.push({inverseBindMatrices:bind,joints:joints.map((j,i)=>i),skeleton:0})
  }
- access(data,componentType,type,stride,meta={}){
+ access(data,componentType,type,stride,meta={},track=false){
   const {buffers,accessors,bufferViews}=this.json
   const raw=new Uint8Array(data.buffer),count=raw.length/stride
   const mode=type==='SCALAR'?'TRIANGLES':'ATTRIBUTES'
   const bytes=this.compress?codec.encodeGltfBuffer(raw,count,stride,mode):raw
   const offset=buffers[0].byteLength
   const view={buffer:+this.compress,byteOffset:buffers[+this.compress].byteLength,byteLength:raw.length}
-  if(type!=='MAT4')view.target=mode==='TRIANGLES'?34963:34962
-  if(type==='VEC3'||type==='VEC4')view.byteStride=stride
+  if(!track&&type!=='MAT4')view.target=mode==='TRIANGLES'?34963:34962
+  if(!track&&(type==='VEC3'||type==='VEC4'))view.byteStride=stride
   if(this.compress){
    buffers[1].byteLength+=align(raw.length)
    view.extensions={EXT_meshopt_compression:{buffer:0,byteOffset:offset,byteLength:bytes.length,byteStride:stride,count,mode}}
@@ -127,16 +127,22 @@ export class Pack{
    WEIGHTS_0:this.access(weights,5121,'VEC4',4,normalized),
    _SURFACE:this.access(flags,5121,'VEC4',4)
   }
-  const primitive={attributes,indices:this.access(new Uint16Array(indices),5123,'SCALAR',2),material:0}
-  const mesh=this.json.meshes.push({name,primitives:[primitive]})-1
-  this.json.scenes[0].nodes.push(this.json.nodes.push({mesh,skin:0,name})-1)
+  this.attach(name,attributes,new Uint16Array(indices))
   console.log(name,count,'vertices',indices.length/3,'triangles')
  }
- write(file){
+ attach(name,attributes,indices){
+  const primitive={attributes,indices:this.access(indices,5123,'SCALAR',2),material:0}
+  const mesh=this.json.meshes.push({name,primitives:[primitive]})-1
+  this.json.scenes[0].nodes.push(this.json.nodes.push({mesh,skin:0,name})-1)
+ }
+ bytes(){
   const json=Buffer.from(JSON.stringify(this.json)),text=Buffer.concat([json,Buffer.alloc(align(json.length)-json.length,32)])
   const word=(...a)=>Buffer.from(new Uint32Array(a).buffer)
   const bytes=this.json.buffers[0].byteLength
-  fs.writeFileSync(file,Buffer.concat([word(0x46546c67,2,28+text.length+bytes,text.length,0x4e4f534a),text,word(bytes,0x004e4942),...this.chunks]))
+  return Buffer.concat([word(0x46546c67,2,28+text.length+bytes,text.length,0x4e4f534a),text,word(bytes,0x004e4942),...this.chunks])
+ }
+ write(file){
+  fs.writeFileSync(file,this.bytes())
   console.log(file,fs.statSync(file).size,'bytes')
  }
 }

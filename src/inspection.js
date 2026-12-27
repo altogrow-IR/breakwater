@@ -27,6 +27,17 @@ export function actionAt(u,action,time){
  u.reload=action===4?Math.max(0,weapon(u).reload-t):0
  return t
 }
+
+// Keep the studio and the optional GLB animation export on the very same
+// procedural pose, including the planted foot and the sliding magazine.
+export function inspectPose(rig,u,action,clock){
+ const time=actionAt(u,action,clock),length=sequence(u,action)
+ if(action===1){
+  rig.time=clock;rig.phase=time/length;rig.amount=1;rig.duck=0;rig.lastX=rig.lastZ=0
+ }else if(action>=5)rig.time=-1
+ animateRig(rig,u,clock,true)
+ return {time,length}
+}
 const conditions=[
  ['霧島港',0xffd5a1,0x9cdaff,0xff793d,0xe1efff,0x9b8b76,.64],
  ['白峰',0xf7fafb,0xa6d2ff,0xccebff,0xd7edff,0xc0cada,.44],
@@ -188,21 +199,15 @@ export class Inspection{
   if(!this.paused&&this.last)this.clock+=Math.min(.12,(t-this.last)/1000)
   this.last=t
   const u=this.unit,rig=this.rigs[this.side],action=this.action
-  const time=actionAt(u,action,this.clock),length=sequence(u,action)
-  this.seek.value=Math.min(999,Math.round(time*1000/length))
-  const value=time.toFixed(2)+' / '+length.toFixed(2)+' s'
-  this.counter.textContent=value
-  this.seek.setAttribute('aria-valuetext',value)
   u.z=0
   this.bank.refresh(this.cfg.contrast,this.map===2?.91:0)
   for(const r of this.rigs)r.m.visible=r.shadow.visible=r===rig
   this.bank.equip(rig.skin,u,2)
-  if(action===1){
-   rig.time=this.clock;rig.phase=time/length;rig.amount=1;rig.duck=0;rig.lastX=rig.lastZ=0
-  }else if(action>=5){
-   rig.time=-1
-  }
-  animateRig(rig,u,this.clock,true)
+  const {time,length}=inspectPose(rig,u,action,this.clock)
+  this.seek.value=Math.min(999,Math.round(time*1000/length))
+  const value=time.toFixed(2)+' / '+length.toFixed(2)+' s'
+  this.counter.textContent=value
+  this.seek.setAttribute('aria-valuetext',value)
   const h=[2.1,1.07,.554][this.zoom],aspect=width/height,span=Math.max(h,[1.6,1.28,.68][this.zoom]/aspect)
   Object.assign(this.camera,{left:-span*aspect/2,right:span*aspect/2,top:span/2,bottom:-span/2})
   this.camera.updateProjectionMatrix()

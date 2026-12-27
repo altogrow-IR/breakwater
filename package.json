@@ -6,6 +6,7 @@
     "test": "node --test --test-isolation=none tests/*.test.js",
     "build": "node tools/build.js",
     "figures": "node tools/figures/build.js",
+    "models": "node tools/figures/build.js --plain && node tools/figures/export.js",
     "forest": "node tools/landscape/build.js",
     "art": "node tools/landscape/art.js",
     "surfaces": "node tools/landscape/surfaces.js",
