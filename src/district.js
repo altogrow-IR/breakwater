@@ -1,8 +1,7 @@
-import {T,Batch,paint,plain,unlit} from './mesh.js'
+import {T,Batch,paint,unlit} from './mesh.js'
 import {small,flagPosts} from './port.js'
 import {wetStreet} from './reflection.js'
 import {rng} from './level.js'
-import {finishMaterial} from './material.js'
 const ink=0x11171d,steel=0x41484e,blue=0x89ecff,light=0xc7d7d7,orange=0xff7b50
 const half=Math.PI/2
 function officeColor(rand,i){
@@ -201,7 +200,6 @@ export function makeCity(view,g,maps,lite){
  function lightAt(x,y,z,color,r,intensity){
   view.effects.lamp(x,y,z,color,r,intensity)
  }
- if(!lite)finishMaterial(plain,'hull',maps)
  skyline(b,rand,facade,sign,lite);station(b,sign,lite)
  for(const o of g.objects){
   const {x,y,z,w,h,d,top,color}=o

@@ -63,7 +63,7 @@ export class Contacts{
  draw(g){
   this.i=0
   const eye=g.me.drone||g.me
-  const dusk=!g.night&&(1-g.rain*.63)
+  const dusk=!g.night&&(!this.vw.finish||this.vw.cfg.quality<2)&&(1-g.rain*.63)
   for(const u of g.units){
    if(u===g.me&&!u.drone||u.car||u.hp<=0&&!u.rescuable||Math.abs(u.x-eye.x)>40||Math.abs(u.z-eye.z)>40)continue
    if(u.vy>0||u.vy<-.03)continue

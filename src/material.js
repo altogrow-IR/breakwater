@@ -78,6 +78,7 @@ export function finishMaterial(mat,kind,maps){
   if(kind==='cargo')shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','vec4 sampledDiffuseColor=texture2D(map,vMapUv*vec2(4.,1.));')
  }
  mat.customProgramCacheKey=()=>kind
+ mat.userData.surface=kind
  mat.needsUpdate=true
  return mat
 }

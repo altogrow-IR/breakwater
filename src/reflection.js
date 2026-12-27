@@ -48,12 +48,13 @@ export function wetStreet(view,g,maps,lite){
  const camera=new T.PerspectiveCamera(),projector=new T.Matrix4()
  const uniform={
   asphalt:{value:maps.ground},debris:{value:maps.debris},stencil:{value:markings(g)},
+  surface:{value:maps.groundNR||null},
   sceneLight:{value:target.texture},projector:{value:projector},
   storm:{value:g.rain},time:{value:0},
   flares:{value:[new T.Vector4(),new T.Vector4()]}
  }
  const material=new T.ShaderMaterial({
-  uniforms:uniform,defines:{LOCAL_REFLECTION:lite?0:1},
+  uniforms:uniform,defines:{LOCAL_REFLECTION:lite?0:1,SURFACE_DETAIL:maps.groundNR?1:0},
   vertexShader:`
     varying vec3 world;
     varying vec2 uv0;
@@ -67,6 +68,7 @@ export function wetStreet(view,g,maps,lite){
     }`,
   fragmentShader:`
     uniform sampler2D asphalt;
+    uniform sampler2D surface;
     uniform sampler2D debris;
     uniform sampler2D stencil;
     uniform sampler2D sceneLight;
@@ -86,6 +88,13 @@ export function wetStreet(view,g,maps,lite){
      vec3 gravel=texture2D(debris,p*.092).rgb;
      vec3 pool=texture2D(debris,p*.031+vec2(.26,.09)).rgb;
      float water=smoothstep(.1,.285,pool.g+storm*.084);
+     #if SURFACE_DETAIL
+     vec3 sampleNR=texture2D(surface,p*.116).rgb;
+     vec2 normalXY=sampleNR.rg*2.-1.;
+     float slick=smoothstep(.087,.303,pool.g+.14*storm-.084*sampleNR.b);
+     water=max(water,slick*.737);
+     pavement*=.95+.093*sampleNR.b+.33*normalXY.y;
+     #endif
      bool inside=(p.x*p.y<0.&&abs(abs(p.x)-23.)<9.39&&abs(abs(p.y)-18.)<9.26);
      if(inside){
       vec2 tile=abs(fract(p*1.32)-.5);
@@ -95,6 +104,9 @@ export function wetStreet(view,g,maps,lite){
       float guide=smoothstep(.27,.29,abs(abs(p.x)-23.));
       if(guide<1.)pavement=mix(vec3(.59,.37,.067)*(.71+sin(p.y*82.)*.12),pavement,guide);
       cover=0.;water=.64;
+      #if SURFACE_DETAIL
+      normalXY=vec2(edge*.21+gravel.r*.011,gravel.g*.016);
+      #endif
      }
      float flicker=sin(time*1.6+gravel.g*74.+p.x*7.2+p.y*6.9);
      float rough=dot(gravel,vec3(.63,2.,.55));
@@ -122,6 +134,20 @@ export function wetStreet(view,g,maps,lite){
      vec2 m=projected.xy/projected.w*.5+.5;
      vec2 bump=vec2(gravel.r-gravel.b,gravel.g-.19)*(.083-.055*water);
      bump.y+=.0016*storm*flicker;
+     #if SURFACE_DETAIL
+     bump+=normalXY*(.134-.086*water);
+     if(storm>.07&&!inside){
+      vec2 uv=p*2.853;
+      vec2 flow=fract(uv)-.5;
+      float id=fract(sin(dot(floor(uv),vec2(33.379,25.638)))*713.366);
+      float t=fract(id+time*1.86);
+      float phase=length(flow)-t*.468;
+      float ripple=(1.-smoothstep(.009,.158,abs(phase)))*sin(phase*53.);
+      float wake=water*(1.-t)*ripple*storm;
+      bump+=wake*flow*.066;
+      color+=vec3(.019,.041,.052)*abs(wake);
+     }
+     #endif
      vec2 stretch=vec2(0.,.0035+.009*(1.-water));
      vec3 shine=texture2D(sceneLight,m+bump).rgb*.52;
      shine+=texture2D(sceneLight,m+bump+stretch).rgb*.24;
@@ -155,12 +181,12 @@ export function wetStreet(view,g,maps,lite){
    }
    if(lite||view.cfg.quality===0)return
    const r=view.renderer,cam=view.camera
-   const hi=view.cfg.quality===2
+   const hi=view.cfg.quality>=2,ultra=view.cfg.quality===3
    const motion=Math.abs(cam.rotation.y-prevYaw)+Math.abs(cam.rotation.x-prevPitch)
    if(!hi&&b.time>last&&b.time-last<.066&&motion<.034)return
    last=b.time;prevYaw=cam.rotation.y;prevPitch=cam.rotation.x
    r.getDrawingBufferSize(size)
-   const scale=Math.min(hi?.53:.34,920/size.x)
+   const scale=Math.min(ultra?.631:hi?.53:.34,(ultra?1408:920)/size.x)
    target.setSize(Math.max(176,Math.round(size.x*scale)),Math.max(108,Math.round(size.y*scale)))
    camera.position.copy(cam.position).reflect(y)
    cam.getWorldDirection(look).reflect(y)

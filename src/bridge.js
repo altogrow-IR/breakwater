@@ -1,4 +1,4 @@
-import {T,Batch,plain,unlit,paint,label,v} from './mesh.js'
+import {T,Batch,unlit,paint,label,v} from './mesh.js'
 import {rng} from './level.js'
 import {wear} from './pavement.js'
 import {apron,platform} from './strait.js'

@@ -1,3 +1,4 @@
+import {directionFor} from './skydome.js'
 import {shoreField,shoals,shoreProfile,cliffBands,breakers} from './littoral.js'
 import {T,Batch,v,paint,unlit} from './mesh.js'
 import {rng} from './level.js'
@@ -14,7 +15,7 @@ export function channel(maps,lite){
  })
  noise.colorSpace=T.NoColorSpace
  noise.wrapT=noise.wrapS=T.RepeatWrapping
- const mat=new T.ShaderMaterial({transparent:true,depthWrite:true,uniforms:{time:{value:0},storm:{value:0},waves:{value:noise},shore:{value:maps.shore=shoreField(lite?256:512)}},
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:true,uniforms:{time:{value:0},storm:{value:0},sunBeam:{value:directionFor({coast:true}).vector},waves:{value:noise},shore:{value:maps.shore=shoreField(lite?256:512)}},
  vertexShader:`
   varying vec3 wp;
   uniform float time,storm;
@@ -28,6 +29,7 @@ export function channel(maps,lite){
  varying vec3 wp;
  uniform float time,storm;
  uniform sampler2D waves,shore;
+ uniform vec3 sunBeam;
  float height(vec2 p){
   vec2 uv=p*.0045;
   float v=texture2D(waves,uv+vec2(-.0013,.001)*time).x;
@@ -50,7 +52,7 @@ export function channel(maps,lite){
   vec3 sky=vec3(.63,.78,.86)*max(.28,.71+ref.y*.4);
   vec3 ocean=mix(vec3(.008,.109,.15),vec3(.018,.381,.39),clamp(h-.31,0.,1.));
   ocean=mix(ocean,sky,.095+fres*.81)*(.51+.49*dark);
-  float sun=pow(max(0.,dot(ref,normalize(vec3(.65,.52,-.46)))),117.);
+  float sun=pow(max(0.,dot(ref,sunBeam)),117.);
   ocean+=vec3(1.,.97,.92)*sun*1.2*dark;
   ${breakers}
   ocean*=1.-storm*.61;
@@ -145,6 +147,7 @@ export function headlands(scene,lite,maps,spots){
  const r=rng(5012)
  const b=new Batch,green=new Batch
  const cliff=new T.MeshLambertMaterial({map:maps.rock,vertexColors:true})
+ cliff.userData.surface='island'
  cliff.onBeforeCompile=shader=>{
   const vars='varying vec3 islandPos; varying vec3 islandNormal;\n'
   shader.vertexShader=vars+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nislandPos=position; islandNormal=normal;')

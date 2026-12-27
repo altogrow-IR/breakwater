@@ -97,14 +97,19 @@ function suit(view,team,lite){
     roughnessFactor=clamp(.78+.12*cloth-.29*hard-.64*tinted+.23*(.24-weave)-.21*damp,.09,.99);
   `).replace('#include <opaque_fragment>',`
     vec3 eyeDir=normalize(vViewPosition);
-    float fres=1.-max(dot(eyeDir,normal),0.);
+    float fres=1.-clamp(dot(eyeDir,normal),0.,1.);
     vec3 worldRef=inverseTransformDirection(reflect(-eyeDir,normal),viewMatrix);
     float skyline=smoothstep(-.12,.065,worldRef.y);
     vec3 visorTint=mix(vec3(.072,.058,.042),vec3(.38,.57,.74),skyline);
     float glint=1.-smoothstep(.02,.064,abs(worldRef.y-.045));
-    outgoingLight+=tinted*(visorTint*(.055+.29*fres)+glint*vec3(.174,.131,.071));
-    outgoingLight+=vec3(.095,.12,.15)*pow(fres,3.)*(cloth*.71+hard*.63)*occlusion;
-    outgoingLight+=tape*tagTint*.135;
+    outgoingLight+=tinted*(visorTint*(.079+.35*fres)+glint*vec3(.178,.162,.108));
+    vec3 worldN=inverseTransformDirection(normal,viewMatrix);
+    float upwards=smoothstep(-.43,.79,worldN.y);
+    vec3 bounce=mix(vec3(.089,.068,.059),vec3(.118,.153,.192),upwards);
+    float edgeWeight=pow(fres,2.63)*(.28+.72*occlusion);
+    outgoingLight+=bounce*edgeWeight*(.79*cloth+.66*hard+.31*tinted);
+    outgoingLight+=albedo*occlusion*(.067+.084*upwards)*(1.-tinted);
+    outgoingLight+=tape*tagTint*(.186+.124*occlusion);
     #include <opaque_fragment>
   `)
  }

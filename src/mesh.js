@@ -66,20 +66,50 @@ export function label(text,color,bg,w=512,h=128){
   ctx.fillStyle=color;ctx.fillText(text,w/2,h*.54,w*.9)
  })})
 }
-export async function textures(winter=false,coast=false,loaded){
- const list=winter?['snow_04','concrete_wall_004','peaks','green_metal_rust','snow_02','rough_concrete','rock_face_03']:['asphalt_02','concrete_wall_004',coast?'strait':'sky','green_metal_rust','worn_corrugated_iron','rough_concrete','concrete_debris'],loader=new T.TextureLoader()
- if(coast)list.push('rock_face_03','canopy')
- if(winter)list.push('forest/needles','forest/crown')
+export function surfaceList(winter,coast,night,range,quality){
+ const list={
+  ground:winter?'snow_04':'asphalt_02',wall:'concrete_wall_004',
+  sky:winter?'peaks':coast?'strait':'sky',steel:'green_metal_rust',
+  rough:'rough_concrete'
+ }
+ if(!winter)list.debris='concrete_debris'
+ if(!winter&&!coast&&!night&&!range)list.ribs='worn_corrugated_iron'
+ if(coast||winter)list.rock='rock_face_03'
+ if(coast)list.canopy='canopy'
+ if(winter)Object.assign(list,{snow:'snow_02',needles:'forest/needles',trees:'forest/crown'})
+ const entries=[]
+ for(const [name,asset] of Object.entries(list)){
+  const png=['peaks','strait','canopy'].includes(asset)||asset.startsWith('forest/')
+  const url=asset+(png?'.png':'.jpg')
+  const extra=quality>=2&&['snow_02','rock_face_03','asphalt_02','concrete_wall_004','worn_corrugated_iron','green_metal_rust'].includes(asset)
+  const twoK=extra&&['asphalt_02','snow_02','rock_face_03'].includes(asset)
+  entries.push({name,url:twoK?'surfaces/'+asset+'_ao.jpg':url,fallback:twoK?url:null,repeat:!png||name==='sky'})
+  if(extra)entries.push({name:name+'NR',url:'surfaces/'+asset+'_nr.jpg',linear:true,repeat:true})
+ }
+ return entries
+}
+export async function textures(winter=false,coast=false,loaded,quality=1,night=false,range=false){
+ const list=surfaceList(winter,coast,night,range,quality)
+ const loader=new T.TextureLoader(),maps={}
+ const load=url=>loader.loadAsync(window.assets?.[url]||url)
  let complete=0
- const [ground,wall,sky,steel,ribs,rough,debris,cliff,canopy]=await Promise.all(list.map(async n=>{
-  const url=n+(['peaks','strait','canopy'].includes(n)||n.startsWith('forest/')?'.png':'.jpg'),t=await loader.loadAsync(window.assets?.[url]||url)
+ await Promise.all(list.map(async ({name,url,fallback,linear,repeat})=>{
+  let t
+  try{t=await load(url)}
+  catch(error){
+   if(fallback)t=await load(fallback)
+   else if(!linear)throw error
+   else console.warn('Surface detail unavailable.',name)
+  }
   loaded?.(.26+.41*(++complete/list.length))
-  t.colorSpace=T.SRGBColorSpace;t.anisotropy=2
-  if(!n.startsWith('forest/')&&n!=='canopy')t.wrapS=t.wrapT=T.RepeatWrapping
-  return t
+  if(!t)return
+  t.name=name
+  t.colorSpace=linear?T.NoColorSpace:T.SRGBColorSpace
+  t.anisotropy=repeat&&quality>=2?quality===3?8:4:2
+  if(repeat)t.wrapS=t.wrapT=T.RepeatWrapping
+  maps[name]=t
  }))
- ground.repeat.set(16,20)
- wall.repeat.set(1,1)
- return {ground,wall,sky,steel,ribs,rough,debris,snowRoad:ground,rock:coast?cliff:debris,canopy:coast?canopy:wall,snow:ribs,
-  ...(winter?{needles:cliff,trees:canopy}:{})}
+ maps.ground.repeat.set(16,20)
+ if(winter)maps.snowRoad=maps.ground
+ return maps
 }

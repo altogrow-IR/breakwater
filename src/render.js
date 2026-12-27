@@ -5,6 +5,8 @@ import {recoilStation} from './weaponStation.js'
 import {bindRig,animateRig,resetStride} from './stride.js'
 import {RocketModels} from './exhaust.js'
 import {Finish} from './grade.js'
+import {surfaces} from './surfaces.js'
+import {irradiance} from './illumination.js'
 import {fieldFabric,Contacts} from './fieldkit.js'
 import {Breaches} from './breach.js'
 import {Tracks} from './runninggear.js'
@@ -59,7 +61,10 @@ export class View{
   this.sun=new T.DirectionalLight(0xffe1ba,2.43)
   this.sun.position.set(56,63,-48)
   Object.assign(this.sun.shadow.camera,{near:1,far:225,top:86,bottom:-86,left:-86,right:86})
-  this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.00026;this.sun.shadow.normalBias=.043
+  const shadowSize=Math.min(r.capabilities.maxTextureSize,[1024,1536,2048,4096][cfg.quality])
+  this.sun.shadow.mapSize.set(shadowSize,shadowSize)
+  this.sun.shadow.bias=-.00024;this.sun.shadow.normalBias=cfg.quality===3?.024:.041
+  this.sun.shadow.radius=cfg.quality===3?1.89:1.15
   this.sun.castShadow=true
   this.scene.add(new T.HemisphereLight(0xc6ddfc,0x9e938b,1.55),this.sun)
   this.scene.fog=new T.FogExp2(0xc1c8c9,.0094)
@@ -79,8 +84,8 @@ export class View{
  }
  resize(){
   let w=innerWidth,h=innerHeight
-  const scale=[.55,.92,1.2][this.cfg.quality??1]
-  const maxPixels=this.cfg.quality===0?[1152,720]:this.cfg.quality===1?[1920,1152]:[2560,1440]
+  const scale=[.55,.92,1.2,1.36][this.cfg.quality??1]
+  const maxPixels=[[1152,720],[1920,1152],[2560,1440],[3840,2160]][this.cfg.quality??1]
   this.renderer.setPixelRatio(Math.min(devicePixelRatio*scale,maxPixels[0]/w,maxPixels[1]/h)*this.performance.multiplier)
   this.renderer.setSize(w,h,false)
   this.lens.fov=55+clamp(1.15-w/h)*24
@@ -94,8 +99,13 @@ export class View{
  }
  async init(g,loaded){
   this.rush=g.rush;this.coast=g.coast;this.snow=g.snow;this.night=g.night;this.range=g.range
-  if(this.cfg.quality===2)this.finish=new Finish(this)
-  const [maps,bank]=await Promise.all([textures(g.snow,g.coast,loaded),g.range?null:patrolAssets(this.cfg.quality)])
+  if(this.cfg.quality>=2)this.finish=new Finish(this)
+  const [maps,bank,probe]=await Promise.all([
+   textures(g.snow,g.coast,loaded,this.cfg.quality,g.night,g.range),
+   g.range?null:patrolAssets(this.cfg.quality),
+   this.initialQuality>=2?irradiance(g):null
+  ])
+  if(probe)this.scene.environment=this.hands.environment=maps.probe=probe
   loaded?.(.7,'装備を準備中')
   this.maps=maps
   // Sphere stays centred on camera and has no parallax.
@@ -104,6 +114,7 @@ export class View{
   this.sky.scale.x=-1;this.sky.rotation.y=-.22;this.scene.add(this.sky)
   const lite=this.cfg.quality===0
   if(lite){plain.onBeforeCompile=()=>{};plain.customProgramCacheKey=()=>'basic';plain.needsUpdate=true}
+  else finishMaterial(plain,'hull',maps)
   if(g.range)makePractice(this,g,maps)
   else if(g.night){makeCity(this,g,maps,lite);this.sun.castShadow=false;this.renderer.shadowMap.enabled=false}
   else if(g.snow)makeRidge(this.scene,g,maps,lite)
@@ -183,6 +194,8 @@ export class View{
   this.casings=[]
   this.shellGeo=new T.CylinderGeometry(.005,.005,.033,8)
   this.shellMat=new T.MeshPhongMaterial({color:0xd79f47,shininess:30})
+  surfaces(this)
+  this.finish?.prepare(this)
   if(loaded){
    loaded(.92,'描画を準備中')
    await new Promise(resolve=>requestAnimationFrame(resolve))
@@ -201,6 +214,16 @@ export class View{
   this.district?.wet.dispose();this.finish?.dispose()
   this.platoon?.dispose()
   this.sun.shadow.dispose()
+  // The canvas outlives the renderer between missions. Reset the pixel
+  // unpack flags before three creates fallback array/3D textures on it.
+  const gl=this.renderer.getContext()
+  if(!gl.isContextLost()){
+   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false)
+   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
+   gl.pixelStorei(gl.UNPACK_ALIGNMENT,4)
+   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.BROWSER_DEFAULT_WEBGL)
+  }
+  this.renderer.resetState()
   this.renderer.dispose()
  }
  reset(g){
@@ -332,8 +355,9 @@ export class View{
   this.flightDeck?.draw(g)
   cam.updateProjectionMatrix();cam.updateMatrixWorld()
   if(this.sea){this.sea.userData.time=t;this.sea.userData.rain=g.rain}
+  this.rainfall?.value.set(t,g.rain)
   this.weather(g);this.mist.update(this,g)
-  this.sky.position.copy(cam.position);this.flare.position.copy(cam.position).add(v(145,62,-127))
+  this.sky.position.copy(cam.position)
   for(let o of this.clouds){
    if(o.fire){
     let f=Math.sin(t*8+o.off)+Math.sin(t*13+o.off)
@@ -426,7 +450,7 @@ export class View{
   this.wind?.value.set(g.time,g.rain)
   this.facilities?.update(g,cam)
   this.district?.update(g)
-  if(this.finish&&this.cfg.quality===2)this.finish.draw(this,cam)
+  if(this.finish&&this.cfg.quality>=2)this.finish.draw(this,cam)
   else{r.clear();r.render(this.scene,cam)}
   if(!dead&&(!p.drone&&!(aim>.94&&p.gun===2)||p.drone?.heavy)){r.clearDepth();r.render(this.hands,this.lens)}
  }

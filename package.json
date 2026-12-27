@@ -7,6 +7,8 @@
     "build": "node tools/build.js",
     "figures": "node tools/figures/build.js",
     "forest": "node tools/landscape/build.js",
+    "surfaces": "node tools/landscape/surfaces.js",
+    "probes": "node tools/landscape/probes.js",
     "start": "node tools/server.js",
     "lan": "node tools/server.js --lan",
     "standalone": "node tools/build.js --standalone",

@@ -1,5 +1,4 @@
-import {T,Batch,v,label,paint,unlit,plain} from './mesh.js'
-import {finishMaterial} from './material.js'
+import {T,Batch,label,paint,unlit} from './mesh.js'
 import {ridgeGeology} from './stone.js'
 import {small,flagPosts} from './port.js'
 const snow=0xe2ebee,steel=0x485363,dark=0x232e3a,trim=0xcb4f24
@@ -51,7 +50,6 @@ export function makeRidge(scene,level,tex,lite){
  const stone=new T.MeshLambertMaterial({map:tex.rock,vertexColors:true})
  const siding=new T.MeshLambertMaterial({map:tex.wall,vertexColors:true,color:0xe7f2fe})
  const signs=[label('OBS   02','#fff3df','#b63d1c'),label('RELAY','#dae5ec','#1e3040'),label('S-07','#e3ebf2','#172738')]
- if(!lite)finishMaterial(plain,'hull',tex)
  mountain(scene,tex,lite)
  tex.snow.repeat.set(17,18)
  const floor=new T.Mesh(new T.PlaneGeometry(165,170),new T.MeshLambertMaterial({map:tex.snow,color:0xd6e1ea}))

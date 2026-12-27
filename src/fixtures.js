@@ -101,6 +101,7 @@ function finish(view){
  }
  material.customProgramCacheKey=()=> 'site-finishes-2'
  material.userData.wet=wet
+ material.userData.surface='hardware'
  return material
 }
 

@@ -34,7 +34,7 @@ export class Resolution{
   this.stalls=dt>.7?this.stalls+1:0
   if(this.stalls){
    if(adaptive&&this.stalls===3){
-    const floor=[.87,.6,.61][quality]
+    const floor=[.87,.6,.61,.58][quality]
     dirty=this.multiplier!==floor
     this.multiplier=floor;this.fps=Math.round(1/dt)
    }
@@ -46,10 +46,10 @@ export class Resolution{
   this.seconds=0;this.frames=0
   this.fps=fps
   if(!adaptive||this.cooldown>0)return dirty
-  const target=quality===2?42:48
+  const target=quality>=2?42:48
   this.slow=fps<target?this.slow+1:0
   this.fast=fps>=57?this.fast+1:0
-  const floor=[.87,.6,.61][quality]
+  const floor=[.87,.6,.61,.58][quality]
   const ratio=clamp(this.multiplier+(this.fast>=5?.07:this.slow>=2?fps<22?-.18:-.09:0),floor,1)
   if(this.multiplier!==ratio){
    this.slow=this.fast=0;this.cooldown=1.5;this.multiplier=ratio;dirty=true

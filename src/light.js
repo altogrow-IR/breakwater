@@ -11,7 +11,7 @@ export class Transients{
   this.lamps=[]
   this.flashes=[]
   this.targets=[]
-  for(let i=0;i<(view.cfg.quality===2?2:view.cfg.quality===1?1:0);i++){
+  for(let i=0;i<(view.cfg.quality>=2?2:view.cfg.quality===1?1:0);i++){
    const lamp=new T.PointLight(0xffb564,0,1,1.66)
    this.lamps.push(lamp)
    view.scene.add(lamp)

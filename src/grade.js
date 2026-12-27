@@ -1,4 +1,6 @@
 import {T} from './mesh.js'
+import {Atmosphere,scatterCode,relight} from './atmosphere.js'
+import {MovingShadow,shadowCode} from './moving-shadow.js'
 
 // Optional high-quality path. The HUD and first-person scene stay outside
 // the bloom/AO pass. Both are rendered at full display contrast.
@@ -14,7 +16,7 @@ function material(uniforms,code){
   fragmentShader:'varying vec2 coord;\n'+code
  })
 }
-const glowPass=`
+const glowPass=scatterCode+`
  uniform sampler2D frame;
  uniform float threshold;
  uniform vec2 pixel;
@@ -27,26 +29,27 @@ const glowPass=`
   vec3 c=glow(vec2(-1.1,-1.1))+glow(vec2(1.1,-1.1));
   c+=glow(vec2(-1.1,1.1))+glow(vec2(1.1,1.1));
   c+=glow(vec2(0.))*1.57;
-  gl_FragColor=vec4(c/5.57,1.);
+  gl_FragColor=vec4(c/5.57,airborne());
  }`
 const blurPass=`
  uniform sampler2D glow;
  uniform vec2 pixel;
  void main(){
-  vec3 v=texture2D(glow,coord).rgb*.18;
-  v+=(texture2D(glow,coord+pixel*1.36).rgb+texture2D(glow,coord-pixel*1.36).rgb)*.226;
-  v+=(texture2D(glow,coord+pixel*3.32).rgb+texture2D(glow,coord-pixel*3.32).rgb)*.123;
-  v+=(texture2D(glow,coord+pixel*6.2).rgb+texture2D(glow,coord-pixel*6.2).rgb)*.061;
-  gl_FragColor=vec4(v,1.);
+  vec4 v=texture2D(glow,coord);
+  vec4 taps=texture2D(glow,coord+pixel*1.36)+texture2D(glow,coord-pixel*1.36);
+  vec3 rgb=v.rgb*.18+taps.rgb*.226;
+  rgb+=(texture2D(glow,coord+pixel*3.32).rgb+texture2D(glow,coord-pixel*3.32).rgb)*.123;
+  rgb+=(texture2D(glow,coord+pixel*6.2).rgb+texture2D(glow,coord-pixel*6.2).rgb)*.061;
+  gl_FragColor=vec4(rgb,v.a*.638+taps.a*.181);
  }`
-const tonePass=`
+const tonePass=relight+shadowCode+`
  uniform sampler2D frame;
  uniform sampler2D depths;
  uniform sampler2D glow;
  uniform vec2 pixel;
  uniform vec2 clip;
  uniform vec3 balance;
- uniform float haze;
+
  uniform float strength;
  uniform float size;
  const vec3 luma=vec3(.2126,.7152,.0722);
@@ -98,9 +101,12 @@ const tonePass=`
  void main(){
   vec3 c=antialias();
   float z=depthAt(coord);
-  vec3 g=texture2D(glow,coord).rgb;
-  c*=ambient(z);
-  c+=g*strength;
+  vec4 g=texture2D(glow,coord);
+  vec3 ray=eyeRay(coord);
+  vec3 world=viewpoint+z*ray;
+  c*=ambient(z)*movingOcclusion(world,z);
+  c=medium(c,world,ray,z,g.a);
+  c+=g.rgb*strength;
   float lum=dot(c,luma);
   float light=smoothstep(.033,.77,lum);
   c=mix(vec3(lum),c,1.034);
@@ -128,17 +134,22 @@ export class Finish{
   this.scene=new T.Scene()
   const pixel=this.pixel=new T.Vector2()
   const src={value:field.texture}
-  this.start=material({frame:src,pixel:{value:pixel},threshold:{value:view.night?.312:view.snow?.77:.62}},glowPass)
+  this.air=new Atmosphere(view)
+  this.start=material({...this.air.fields,depths:{value:field.depthTexture},frame:src,pixel:{value:pixel},threshold:{value:view.night?.312:view.snow?.77:.62}},glowPass)
+  this.start.defines.AIR_SAMPLES=view.initialQuality===3?18:9
   this.blur=material({glow:{value:a.texture},pixel:{value:new T.Vector2()}},blurPass)
   const warm=view.coast?[1.045,1.017,.97]:view.snow?[1.026,1.013,1.023]:view.night?[1.12,1.025,.956]:[1.092,1.016,.928]
   this.tone=material({
    frame:src,depths:{value:field.depthTexture},glow:{value:a.texture},pixel:{value:pixel},
-   clip:{value:new T.Vector2(view.camera.near,view.camera.far)},strength:{value:view.night?.44:view.coast?.118:view.snow?.09:.165},
+   ...this.air.tone,strength:{value:view.night?.44:view.coast?.118:view.snow?.09:.165},
    balance:{value:new T.Vector3(...warm)},size:{value:220}
   },tonePass)
   this.mesh=new T.Mesh(geo,this.start)
   this.mesh.frustumCulled=false;this.scene.add(this.mesh)
   this.size=new T.Vector2()
+ }
+ prepare(view){
+  this.shadows=new MovingShadow(view,this.tone.uniforms)
  }
  draw(view,cam){
   const r=view.renderer,buf=r.getDrawingBufferSize(this.size),w=buf.x,h=buf.y
@@ -153,8 +164,10 @@ export class Finish{
    r.setRenderTarget(target)
    r.render(this.scene,this.camera)
   }
+  this.shadows.draw()
   r.setRenderTarget(this.field)
   r.clear();r.render(view.scene,cam)
+  this.air.update(view,cam)
   pass(a,this.start)
   bl.glow.value=a.texture;bl.pixel.value.set(1/x,0);this.blur.uniformsNeedUpdate=true
   pass(b,this.blur)
@@ -163,6 +176,7 @@ export class Finish{
   pass(null,this.tone)
  }
  dispose(){
+  this.shadows?.dispose()
   for(const obj of [this.field,this.a,this.b,this.start,this.blur,this.tone,this.geometry])obj.dispose()
  }
 }

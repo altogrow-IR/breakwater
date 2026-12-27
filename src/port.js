@@ -1,6 +1,6 @@
 import {shipping} from './harbor.js'
 import {wear,handling} from './pavement.js'
-import {T,Batch,plain,paint,label,unlit,v} from './mesh.js'
+import {T,Batch,paint,label,unlit,v} from './mesh.js'
 import {rng} from './level.js'
 import {water} from './weather.js'
 import {finishMaterial} from './material.js'
@@ -160,7 +160,6 @@ export function makePort(scene,level,tex,lite){
  const l={lite,concrete:new T.MeshLambertMaterial({map:tex.wall,vertexColors:true}),metal:new T.MeshLambertMaterial({map:tex.wall,vertexColors:true,color:0xe8ecf2}),
  brand:['KAIYO','NORD / 7','PACIFIC'].map(t=>label(t,'#e1dfcf')),serial:label('BX  021768','#222822','#cfcfc2'),crane:label('KIRISHIMA  03','#ede7da','#a23f1a')}
  l.metal=finishMaterial(new T.MeshLambertMaterial({map:tex.ribs,vertexColors:true}),'cargo',tex)
- if(!lite)finishMaterial(plain,'hull',tex)
  ground(scene,tex,level,lite)
  const parts=new Map(),b=new Batch(),far=new Batch()
  horizon(far);shipping(scene,far,lite,tex);far.finish(scene,false)

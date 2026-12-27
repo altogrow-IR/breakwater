@@ -96,6 +96,7 @@ function stoneMaterial(maps){
   `)
  }
  material.customProgramCacheKey=()=> 'shale'
+ material.userData.surface='granite'
  return material
 }
 // Snow windrows curl around the toe of the cliff and taper to the existing

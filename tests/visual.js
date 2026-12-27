@@ -11,7 +11,7 @@ mkdirSync(folder,{recursive:true})
 const w=+(env.W||1152),h=+(env.H||648)
 const js=await build({stdin:{contents:readFileSync('src/main.js','utf8')+`
 window.prepare=async (map,quality)=>{
-  Object.assign(cfg,{map,range:false,quality,weather:0,rule:0,adaptive:0,shake:0,contrast:+(new URLSearchParams(location.search).get('contrast')||0)})
+  Object.assign(cfg,{map,range:false,quality,weather:${Number(env.WEATHER||0)},rule:0,adaptive:0,shake:0,contrast:+(new URLSearchParams(location.search).get('contrast')||0)})
   menu.hidden=true;game.hidden=false;mode='lab'
   g=new Battle(cfg,57)
   if(view)view.dispose()
@@ -24,8 +24,24 @@ window.prepare=async (map,quality)=>{
   window.b=g;window.p=g.me;window.vw=view;window.r=r
   const gl=r.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
   const finish=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
+  let draws
+  if(window.recordDraws){
+    const draw=r.renderBufferDirect.bind(r)
+    r.renderBufferDirect=(cam,scene,geo,mat,obj,group)=>{
+      const pass=cam===view.camera?'world':cam===view.lens?'hands':cam===view.finish?.shadows?.cam?'moving':scene===view.finish?.scene?'finish':cam.isOrthographicCamera?'shadow':'reflection'
+      const kind=obj.isSkinnedMesh?'skin':obj.isInstancedMesh?'instances':obj.isSprite?'sprites':'mesh'
+      const name=[pass,kind,mat.name||mat.userData?.surface||mat.map?.name||mat.type].join('/')
+      const rec=draws[name]??={calls:0,tri:0,largest:0,label:''}
+      const before=r.info.render.triangles,n=r.info.render.calls
+      draw(cam,scene,geo,mat,obj,group)
+      const tri=r.info.render.triangles-before
+      rec.calls+=r.info.render.calls-n;rec.tri+=tri
+      if(tri>rec.largest){rec.largest=tri;rec.label=obj.name||obj.parent?.name||geo.type}
+    }
+  }
   finish()
   window.drawFrame=(hudOn,dt=0)=>{
+    draws=window.recordDraws?{}:undefined
     r.info.reset()
     let start=performance.now()
     view.render(g,dt)
@@ -34,7 +50,7 @@ window.prepare=async (map,quality)=>{
     let elapsed=performance.now()-start
     if(hudOn)hud.draw(g,view,.016,{})
     const err=gl.getError();if(gl.isContextLost()||err)throw Error('WebGL error '+err)
-    return {ms:Math.round(elapsed),cpu:+cpu.toFixed(2),calls:r.info.render.calls,tri:r.info.render.triangles,...r.info.memory}
+    return {ms:Math.round(elapsed),cpu:+cpu.toFixed(2),calls:r.info.render.calls,tri:r.info.render.triangles,...r.info.memory,draws}
   }
   return {map,quality,renderer:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),size:[gl.drawingBufferWidth,gl.drawingBufferHeight],init:Math.round(performance.now()-start)}
 }
@@ -44,7 +60,8 @@ const reports=[],errors=[]
 const scenes=[
  {containers:[-2,44.8,-.97,-.04],yard:[1,16,-.074,.04],pipeline:[-22,27,-1.23,.23],sheds:[-35,20,-1.3,.1],dock:[17,37,.52,.0],
   factory:[-35,2,-1.47,.194],tanks:[-32,27,-1.94,.12],doors:[-3.78,49,-2.05,-.036],rib:[-15,46,-3.01,.05],case:[-10,40,.97,-.175],
-  harbor:[47.54,3,1.178,-.161],hull:[50.2,20,1.89,-.32,5],street:[0,51,.074,-.495],drain:[7.4,47,1.16,-.34]},
+  harbor:[47.54,3,1.178,-.161],hull:[50.2,20,1.89,-.32,5],street:[0,51,.074,-.495],drain:[7.4,47,1.16,-.34],
+  sun:[5.8,23,-.395,.268],sunset:[-24,30,-.56,.259],backlit:[-14.7,44.1,-.441,.242],gunsight:[-1.43,49,.27,-.062]},
  {bunker:[2,19,.24,.16],ridge:[-26,15,1.06,-.12,3.6],fir:[-26,37,-.86,.11],base:[3,49,1.13,.08],inside:[0,6,-.23,.042],
   relay:[4,7,1.325,.023],exterior:[-7,40,-1.226,.089],rocks:[-28,38,-1.012,-.028],pass:[31,35,-.29,.12],
   treeline:[40,-32,1.086,.28],powder:[-38,24,.17,.053],forest:[43,-58,1.431,.36],prints:[-27,42,0,-.58]},
@@ -55,6 +72,7 @@ const scenes=[
 ]
 try{
  const page=await browser.newPage({viewport:{width:w,height:h}})
+ if(env.DRAWS)await page.addInitScript(()=>window.recordDraws=true)
  page.setDefaultNavigationTimeout(90000)
  if(env.PROFILE)page.on('console',m=>{if(m.text().startsWith('progress'))console.log(m.text())})
  page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
@@ -114,6 +132,8 @@ try{
    if(!env.NOSNAP)await page.screenshot({path:path.join(folder,'q'+quality+'m'+map+'-'+name+'.jpg'),quality:96,timeout:150000})
   }
   await snap('spawn',[1,51,0,0],'live')
+  await snap('silhouette',[1,49,0,-.32],'squad')
+  await snap('passage',[12,32,0,-.19],'squad')
   if(map===0||env.SQUAD){
    for(let key of ['squad','detail','side','load','crouch','run'])await snap(key,[1,49,0,key==='detail'?-.092:key==='crouch'?-.334:-.23],key)
   }
