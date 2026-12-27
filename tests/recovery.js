@@ -1,6 +1,6 @@
 // Explicitly simulate GPU loss. The renderer's scene, CPU simulation,
 // selected kit, pending results and the player's control state must survive.
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.js'
 import {build} from 'esbuild'
 import {readFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -9,7 +9,7 @@ mkdirSync(out,{recursive:true})
 const buildTest=await build({stdin:{contents:readFileSync('src/main.js','utf8')+`
 window.test={get mode(){return mode},get lost(){return sceneLost},get g(){return g},get view(){return view},controls}
 `,resolveDir:process.cwd()+'/src'},format:'iife',bundle:true,write:false})
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await launchBrowser()
 try{
  const p=await browser.newPage({viewport:{width:900,height:506},reducedMotion:'reduce'})
  p.setDefaultTimeout(130000)

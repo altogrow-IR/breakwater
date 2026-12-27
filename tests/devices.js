@@ -1,6 +1,6 @@
 // Exercise real DOM pointer events and the Standard Gamepad API in an isolated
 // test page. Rendering can be stepped independently of the browser frame rate.
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.js'
 import {build} from 'esbuild'
 import {readFileSync,mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -34,7 +34,7 @@ window.lab={
  }
 }
 `,resolveDir:process.cwd()+'/src'},format:'iife',write:false,bundle:true})
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await launchBrowser()
 const errors=[]
 async function start(width,height,touch=true){
  const p=await browser.newPage({hasTouch:touch,isMobile:touch,deviceScaleFactor:1,reducedMotion:'reduce',viewport:{width,height}})

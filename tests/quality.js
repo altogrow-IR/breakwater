@@ -1,7 +1,7 @@
 // Regression test for WebGL context creation attributes. The initial
 // context cannot change its antialias flag, even if three is reconstructed.
 // Use real menu selections, pointer events and simulation steps.
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.js'
 import {build} from 'esbuild'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -27,7 +27,7 @@ window.device={
  stats(){return {quality:this.quality,aa:this.aa,valid:this.valid,lost:sceneLost,ready:this.ready,active:this.active}}
 }
 `,resolveDir:process.cwd()+'/src'},bundle:true,format:'iife',write:false})
-const browser=await chromium.launch({executablePath:env.CHROME||'/usr/bin/chromium',args:env.NATIVE?[]:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await launchBrowser()
 try{
  const errors=[]
  for(const mobile of (env.MOBILE?[true]:env.DESKTOP?[false]:[false,true])){

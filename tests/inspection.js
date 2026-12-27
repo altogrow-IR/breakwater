@@ -1,9 +1,9 @@
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.js'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const out=process.env.QA_PATH||'../qa/inspection'
 mkdirSync(out,{recursive:true})
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await launchBrowser()
 const errors=[]
 try{
  for(const [width,height,mobile] of [[1366,768,false],[390,844,true],[844,390,true]]){

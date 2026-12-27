@@ -1,4 +1,4 @@
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.js'
 import {spawn} from 'node:child_process'
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
@@ -8,7 +8,7 @@ let browser
 try{
  await once(server.stdout,'data')
  server.stdout.on('data',chunk=>console.log(chunk.toString().trim()))
- browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+ browser=await launchBrowser()
  let errors=[]
  const clients=await Promise.all([0,1].map(async index=>{
   const p=await browser.newPage({viewport:{width:720,height:405}})

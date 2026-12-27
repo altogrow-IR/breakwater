@@ -1,11 +1,11 @@
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.js'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import fs from 'node:fs'
 const url=process.env.URL||''
 const folder=process.env.QA_PATH||'../qa'
 fs.mkdirSync(folder,{recursive:true})
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await launchBrowser()
 try{
 const page=await browser.newPage({viewport:{width:+process.env.W||1280,height:+process.env.H||720},hasTouch:!!process.env.TOUCH,isMobile:!!process.env.TOUCH})
 let errors=[]

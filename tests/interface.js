@@ -1,10 +1,10 @@
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.js'
 import {mkdirSync,appendFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const base=process.env.URL||'http://localhost:3000/'
 const dir=process.argv[2]||'../qa/interface'
 mkdirSync(dir,{recursive:true})
-const browser=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await launchBrowser()
 const issues=[]
 async function probe(size){
  const [width,height,touch]=size

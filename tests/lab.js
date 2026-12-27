@@ -1,4 +1,4 @@
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.js'
 import {build} from 'esbuild'
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -29,7 +29,7 @@ window.lab={
  }
 }
 `,resolveDir:process.cwd()+'/src'},format:'iife',bundle:true,write:false})
-const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await launchBrowser()
 try{
  const page=await browser.newPage({viewport:{width:+process.env.W||1280,height:+process.env.H||720},hasTouch:!!process.env.TOUCH,isMobile:!!process.env.TOUCH})
  const errors=[]

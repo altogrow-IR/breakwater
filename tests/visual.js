@@ -1,6 +1,6 @@
 // Matched, fixed-camera renders of the real game. The lab hooks are only
 // injected into this test bundle. Run with "npm start" serving the game.
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.js'
 import {build} from 'esbuild'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -55,7 +55,7 @@ window.prepare=async (map,quality)=>{
   return {map,quality,renderer:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),size:[gl.drawingBufferWidth,gl.drawingBufferHeight],init:Math.round(performance.now()-start)}
 }
 `,resolveDir:process.cwd()+'/src'},format:'iife',bundle:true,write:false})
-const browser=await chromium.launch({executablePath:env.CHROME||'/usr/bin/chromium',args:env.NATIVE?[]:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await launchBrowser()
 const reports=[],errors=[]
 const scenes=[
  {capture:[1.03,4.12,.04,.346,2.12],containers:[-2,44.8,-.97,-.04],yard:[1,16,-.074,.04],pipeline:[-22,27,-1.23,.23],sheds:[-35,20,-1.3,.1],dock:[17,37,.52,.0],

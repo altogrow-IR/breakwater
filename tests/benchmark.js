@@ -1,11 +1,11 @@
 // Play the real 20s sequence. This is a UI and rendering test. An emulated
 // graphics device is not a representative FPS measurement for a user GPU.
-import {chromium} from 'playwright-core'
+import {launchBrowser} from './browser.js'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 const env=process.env,out=env.QA_PATH||'../qa/benchmark'
 mkdirSync(out,{recursive:true})
-const browser=await chromium.launch({executablePath:env.CHROME||'/usr/bin/chromium',args:env.NATIVE?[]:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
+const browser=await launchBrowser()
 try{
  const errors=[]
  const p=await browser.newPage({viewport:{width:+(env.W||790),height:+(env.H||458)},reducedMotion:'reduce',hasTouch:!!env.TOUCH})
