@@ -1,4 +1,5 @@
 import {Platoon,patrolAssets,loadoutLevel} from './platoon.js'
+import {facilities} from './sites.js'
 import {recoilStation} from './weaponStation.js'
 import {bindRig,animateRig,resetStride} from './stride.js'
 import {RocketModels} from './exhaust.js'
@@ -107,6 +108,7 @@ export class View{
   else if(g.coast)makeBridge(this,g,maps,lite)
   else makePort(this.scene,g,maps,lite)
   this.breaches=new Breaches(this,g,maps,lite)
+  if(!g.range)this.facilities=facilities(this,g,lite)
   if(!lite)this.hands.traverse(m=>{if(m.material?.isMeshPhongMaterial)finishMaterial(m.material,'gun',maps)})
   this.mist=new Mist(this)
   this.weather=weather(this);this.sea=this.scene.getObjectByName('sea')
@@ -410,6 +412,7 @@ export class View{
   this.effects.draw(this.clouds,this.particles)
   const r=this.renderer
   if(g.range)this.rangeTick(g)
+  this.facilities?.update(g,cam)
   this.district?.update(g)
   if(this.finish&&this.cfg.quality===2)this.finish.draw(this,cam)
   else{r.clear();r.render(this.scene,cam)}

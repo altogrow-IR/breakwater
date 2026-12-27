@@ -254,21 +254,6 @@ export function makeCity(view,g,maps,lite){
      if(!lite){
       lightAt(x,3.94,z,blue,12.9,.19)
       for(let s of [-1,1]){
-       // Platform guideboards and terminal screens.
-       const side=x<0?-1:1
-       const px=x+side*s*5.51,sz=z+s*8.465
-       b.box(ink,px,2.17,sz,4.49,2.44,.18)
-       b.box(steel,px,2.18,sz,4.26,2.22,.26)
-       for(let n=0;n<7;n++){
-        b.box(n%3?0x6b9dad:0xe2ac63,px-.88,1.47+n*.19,sz-s*.142,2.12,.038,.024,0,0,0,unlit)
-        for(let l=0;l<3;l++)b.box(n%3?0x6b9dad:0xe2ac63,px+.59+l*.54,1.47+n*.19,sz-s*.14,.3,.045,.027,0,0,0,unlit)
-       }
-       b.box(0x8ebfc8,px,3.06,sz-s*.146,3.96,.15,.04,0,0,0,unlit)
-       for(let j=-1;j<2;j++){
-        let cx=x+side*s*4.3,cz=z-side*s*2+j*1.38
-        b.box(ink,cx,.8,cz,1.282,.44,.7)
-        b.box(0x57cbdf,cx,1.08,cz,1.29,.08,.19,0,0,0,unlit)
-       }
        for(let k=0;k<15;k++)b.box(0xb5b8b5,x+rand()*12-6,.035,z+rand()*12-6,.23,.008,.35,0,rand()*6)
       }
      }

@@ -41,9 +41,12 @@ window.prepare=async (map,quality)=>{
 const browser=await chromium.launch({executablePath:env.CHROME||'/usr/bin/chromium',args:env.NATIVE?[]:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']})
 const reports=[],errors=[]
 const scenes=[
- {containers:[-2,44.8,-.97,-.04],yard:[1,16,-.074,.04],pipeline:[-22,27,-1.23,.23],sheds:[-35,20,-1.3,.1],dock:[17,37,.52,.0]},
- {bunker:[2,19,.24,.16],ridge:[-26,15,1.06,-.12,3.6],fir:[-26,37,-.86,.11],base:[3,49,1.13,.08],inside:[0,6,-.23,.042]},
- {city:[-.73,29,-.13,.17],alley:[-9,30,-1.97,.16],shop:[-7,19,-1.56,.02],indoor:[-26,17,1.69,.02],rail:[21,0,-1.58,.1]},
+ {containers:[-2,44.8,-.97,-.04],yard:[1,16,-.074,.04],pipeline:[-22,27,-1.23,.23],sheds:[-35,20,-1.3,.1],dock:[17,37,.52,.0],
+  factory:[-35,2,-1.47,.194],tanks:[-32,27,-1.94,.12],doors:[-3.78,49,-2.05,-.036],rib:[-15,46,-3.01,.05],case:[-10,40,.97,-.175]},
+ {bunker:[2,19,.24,.16],ridge:[-26,15,1.06,-.12,3.6],fir:[-26,37,-.86,.11],base:[3,49,1.13,.08],inside:[0,6,-.23,.042],
+  relay:[4,7,1.325,.023],exterior:[-7,40,-1.226,.089],rocks:[-28,38,-1.012,-.028],pass:[31,35,-.29,.12]},
+ {city:[-.73,29,-.13,.17],alley:[-9,30,-1.97,.16],shop:[-7,19,-1.56,.02],indoor:[-26,17,1.69,.02],rail:[21,0,-1.58,.1],
+  tickets:[-22,21,-2.318,.018],station:[-16,16,-1.71,.137],front:[-7,37,-1.68,.062],pier:[7,8,.42,.173]},
  {pylon:[-2,41,-.32,.26],sea:[-24,12,-.85,-.16],booth:[-22,23,-2.47,.035],coast:[-25,24,1.19,.01],channel:[13,11,.86,-.19]}
 ]
 try{
@@ -67,7 +70,11 @@ try{
     if(mode!=='live')for(const u of b.units.slice(1))Object.assign(u,{hp:0,respawn:0,rescuable:false})
     vw.hands.visible=hudOn
     if(!hudOn)document.querySelector('#hud').hidden=true
-    if(mode==='live'){
+    if(mode==='wreck'){
+     for(const o of b.objects)if(Math.hypot(o.x-p.x,o.z-p.z)<10&&Number.isFinite(o.hp)){
+      o.hp=0;o.brokenAt=b.time-120;if(vw.static[o.id])vw.static[o.id].visible=false
+     }
+    }else if(mode==='live'){
      for(let i=0;i<90;i++)b.update(1/90,{z:1})
     }else if(mode){
      for(let r of vw.troops)r.time=-1
@@ -95,6 +102,7 @@ try{
    for(let key of ['squad','detail','side','load','crouch','run'])await snap(key,[1,49,0,key==='detail'?-.092:key==='crouch'?-.334:-.23],key)
   }
   for(const [key,pos] of Object.entries(scenes[map]))await snap(key,pos)
+  await snap('wreck',[[-2,47,0,-.4],[6,14,.17,-.32],[-11,23,-1.48,-.36],[-2.4,44,0,-.41]][map],'wreck')
   writeFileSync(path.join(folder,'metrics.json'),JSON.stringify(reports,null,2))
  }
  assert.deepEqual(errors,[])

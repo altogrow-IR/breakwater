@@ -75,21 +75,6 @@ function detailed(b,o,lite){
  }
 }
 
-function wreckage(b,o,rand,lite){
- const {x,z,w,d,kind}=o,isTank=kind==='tank'
- if(isTank){
-  b.cyl(0x352a1f,x,.025,z,4.32,.059,32)
-  for(let i=0;i<27;i++){
-   const a=i*6.283/27,r=3.83+rand()*.55
-   b.box(i%5?0x443f39:0x461f18,x+Math.sin(a)*r,.1,z+Math.cos(a)*r,.78,.097,1.96,.19*rand(),a,(rand()-.5)*.22)
-  }
- }
- for(let j=0;j<(isTank?37:lite?8:23);j++){
-  const f=rand()+.12
-  const k=new T.Color(o.color).multiplyScalar(.11+rand()*.5)
-  b.box(k,x+(rand()-.5)*(w+.5),.019+f*.024,z+(rand()-.5)*(d+.5),f*.4,.066*f,.245*f,rand()*.2,rand()*6.28,-rand()*.21)
- }
-}
 export class Breaches{
  constructor(vw,g,tex,lite){
   this.groups=[];this.vw=vw
@@ -108,8 +93,7 @@ export class Breaches{
    const start=here()
    detailed(b,o,lite)
    const stop=here()
-   wreckage(b,o,rng(5664+o.id),lite)
-   entries.push({id:o.id,start,stop,end:here(),visible:-1,step:-1})
+   entries.push({id:o.id,start,stop,visible:true,step:-1})
    if(o.kind==='tank'){
     const r=rng(o.id*11)
     this.groups.push({id:o.id,list:Array.from({length:lite?11:26},(_,i)=>{
@@ -131,11 +115,11 @@ export class Breaches{
   for(const e of entries){
    const o=g.objects[e.id],alive=o.hp>0,step=alive?Math.floor((1-o.hp/o.capacity)*5):5
    if(e.step===step)continue
-   const a=e.start*3,b=e.stop*3,c=e.end*3
+   const a=e.start*3,b=e.stop*3
    if(e.visible!==alive){
-    if(alive){pos.array.set(coords.subarray(a,b),a);pos.array.fill(0,b,c)}
-    else{pos.array.fill(0,a,b);pos.array.set(coords.subarray(b,c),b)}
-    pos.addUpdateRange(a,c-a);pos.needsUpdate=true
+    if(alive)pos.array.set(coords.subarray(a,b),a)
+    else pos.array.fill(0,a,b)
+    pos.addUpdateRange(a,b-a);pos.needsUpdate=true
     this.vw.renderer.shadowMap.needsUpdate=true
     e.visible=alive
    }

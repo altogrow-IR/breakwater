@@ -22,7 +22,7 @@ function cargo(b,o,l){
    part(shade,i,1.4,s*1.34,.16,2.8,.15)
    for(let j of [.11,2.69])part(iron,i,j,s*1.36,.2,.18,.16)
   }
-  part(0xffffff,-s*2.8,1.67,s*1.404,4.15,.86,.012,l.brand[o.id%3],s===1?0:Math.PI)
+  part(0xffffff,-s*2.8,1.67,s*1.434,4.15,.86,.012,l.brand[o.id%3],s===1?0:Math.PI)
   part(white,s*4.73,2.24,s*1.4,1.38,.35,.024,l.serial)
   part(0xf5b12d,s*5.3,1.77,s*1.4,.32,.32,.02)
   if(!l.lite)for(let i of [-1.21,-.65,0,.65,1.21]){
